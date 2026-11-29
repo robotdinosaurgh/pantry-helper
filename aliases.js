@@ -15,7 +15,7 @@ const ALIASES = {
   "zucchini": ["courgette"],
   "soy sauce": ["tamari", "shoyu"],
   "plant milk": ["soy milk", "oat milk", "almond milk", "non-dairy milk", "rice milk", "cashew milk"],
-  "vegetable broth": ["vegetable stock", "veggie broth", "veggie stock"],
+  "vegetable broth": ["vegetable stock", "veggie broth", "veggie stock","vegetable bouillon"],
   "canned tomato": ["crushed tomato", "tinned tomato", "tomato passata"],
   "noodle": ["spaghetti", "linguine", "rice noodle", "udon", "soba"],
   "tortilla": ["corn tortilla", "flour tortilla", "wrap"],
@@ -24,19 +24,23 @@ const ALIASES = {
   "peanut butter": ["pb"],
   "pea": ["green pea", "garden pea"],
   "rice": ["white rice", "brown rice", "basmati rice", "jasmine rice"],
+  "garlic powder": ["granulated garlic"],
+  "onion powder": ["granulated onion"],
+  "lime": ["key lime"],
 
   // The always-available staples, so different kinds still count.
-  "oil": ["olive oil", "vegetable oil", "canola oil", "neutral oil", "cooking oil", "sunflower oil"],
+  "oil": ["olive oil", "vegetable oil", "canola oil", "neutral oil", "cooking oil", "sunflower oil","palm oil"],
   "flour": ["all-purpose flour", "plain flour", "white flour"],
   "sugar": ["white sugar", "granulated sugar", "cane sugar"],
   "salt": ["sea salt", "kosher salt", "table salt"],
+  "water": ["hot water", "cold water"]
 };
 
 // Describing words to skip when matching, so "frozen peas" matches "peas"
 // and "ground cumin" matches "cumin". Add or remove words as you like.
 const IGNORE_WORDS = [
   "fresh", "frozen", "dried", "chopped", "diced", "minced", "sliced",
-  "ground", "organic", "raw", "large", "small", "medium", "whole",
+  "ground", "organic", "raw", "large", "small", "medium", "whole", "hot", "cold"
 ];
 
 // Always counted as available, so you never have to list them.

@@ -24,8 +24,11 @@ ingredients you already have.
 Your list and the recipes you add are saved in *this* browser only. To move them:
 
 1. Click **Export to file** on one device. You get `pantry-data.json`.
-2. Move that file to the other device (email, USB stick, cloud drive or Git).
+2. Move that file to the other device (email, USB stick or cloud drive).
 3. Click **Import from file…** there and pick it. This *replaces* what that browser had.
+
+`pantry-data.json` is private: `.gitignore` tells Git never to track or upload it, so you can
+keep a copy in this folder safely.
 
 ## Changing how it works
 

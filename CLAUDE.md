@@ -33,7 +33,8 @@ There are no accounts, no installs, and no server.
   added on the page.
 - **Export / Import buttons** save or load a backup file (`pantry-data.json`) holding
   the ingredients and the added recipes. This is how data moves between devices.
-  If the user saves the file into this folder, Git can track it too.
+  **It is private:** `.gitignore` excludes it, and it was removed from all of Git's history
+  before the project went on GitHub. Never commit it.
 - The data files are `.js`, not `.json`: a page opened by double-clicking (file://)
   can't `fetch()` JSON files next to it, but it can load `<script>` files.
 
@@ -47,7 +48,8 @@ There are no accounts, no installs, and no server.
 | `aliases.js` | Ingredient names that mean the same thing, words to ignore, and the staples |
 | `recipes.js` | Starter recipes written for this project |
 | `README.md` | How to use the page (for people, not Claude) |
-| `pantry-data.json` | The user's exported pantry, committed by them |
+| `pantry-data.json` | The user's exported pantry: private, ignored by Git |
+| `.gitignore` | Keeps `pantry-data.json` out of Git |
 
 A recipe has: name, ingredients (each can be optional), steps, and optional cook time and notes.
 

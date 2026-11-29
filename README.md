@@ -20,6 +20,17 @@ ingredients you already have.
    and anything to buy.
 4. **Add or change recipes:** use "Add a recipe" at the bottom, or the Edit button on any recipe.
 
+## Adding recipes from elsewhere
+
+- **Paste a whole recipe:** in "Add a recipe", paste a recipe copied from a website,
+  message or notes into the box and tap **Sort it into the form**. Check the form,
+  fix anything odd, then save.
+- **Save to Pantry Helper bookmark:** set it up once from "Save recipes from websites"
+  on the live site. Then, on most recipe websites, click the bookmark and the recipe
+  opens in Pantry Helper ready to check and save.
+
+Imported recipes are saved in your browser only, like recipes you type in yourself.
+
 ## Using it on more than one device
 
 Your list and the recipes you add are saved in *this* browser only. To move them:
@@ -50,4 +61,5 @@ or quote. Press **F12**, open **Console** to see the line, or undo your changes 
 - `index.html`: the page's layout
 - `style.css`: colors and spacing (the colors are at the top)
 - `app.js`: the logic
+- `importer.js`: pasting recipes and the "Save to Pantry Helper" bookmark
 - `CLAUDE.md`: project notes and progress, used when working on it with Claude

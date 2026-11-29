@@ -2,14 +2,30 @@
 
 ## What we're building
 A single webpage that helps two people (plant-based eaters) decide what to cook
-from the ingredients they have. You open `index.html` by double-clicking it.
-There are no accounts, no installs, and no server.
+from the ingredients they have. No accounts, no installs, no server: it runs live on
+GitHub Pages, or by double-clicking `index.html`.
 
 ## How to work with the user
 - The user is a beginner and wants to learn: explain each step in plain English,
   and give a small hands-on task after each feature.
 - Commit after every working feature, then say what was saved.
 - Ask before making big design decisions.
+- The user reviews and edits `substitutions.js` and `aliases.js` themself (commenting out
+  swaps with `//`) and commits their own edits. Don't undo their changes; only add to them.
+
+## Where we left off
+- **Phase 1 (done):** ingredient list, recipes, matching, swaps, groups, export/import.
+- **Phase 2 (done):** import recipes by pasting text or with the "Save to Pantry Helper"
+  bookmarklet. Next: see how it feels in real use; the user may want tweaks.
+- Work happens on `main`. `first-version` is the old phase-1 branch (local only).
+
+**On GitHub:** https://github.com/robotdinosaurgh/pantry-helper (public). Live site
+(GitHub Pages, from `main`, root folder): https://robotdinosaurgh.github.io/pantry-helper/.
+To update the site: commit, then `git push`. It takes a minute or two to go live.
+- Commits use the GitHub stand-in email (set in this repo's git config). History was
+  rewritten before the first push so the personal email and `pantry-data.json` appear
+  nowhere in it. Local-only tags `backup-before-private` and `backup-before-email` hold
+  the old history. **Never push them.**
 
 ## Rules the app follows
 - **Staples are always available:** oil, water, salt, flour, sugar.
@@ -21,95 +37,64 @@ There are no accounts, no installs, and no server.
   2. **Makeable with swaps:** 1–2 missing, and each one has a swap the user owns
      (staples count as owned).
   3. **Almost (one quick shopping trip):** 1–2 missing, and at least one needs a
-     store-bought swap or the real ingredient. Shows a "you could pick this up" note.
-  - Recipes missing 3 or more are hidden.
+     store-bought swap or the real ingredient.
+  - 3+ missing: a closed "Need more shopping" box at the bottom (still openable/editable).
 - For each missing ingredient, suggest a swap the user owns first. If there isn't one,
-  show a generic swap as a "you could pick this up" note.
-- Each recipe has a **swaps summary near the top** that lists the changes needed before
-  cooking.
+  show the first swap listed as a "you could pick this up" note.
+- Each open recipe starts with a "Before you start" box (🔄 swaps, 🛒 things to buy).
 
 ## Data and saving
-- The browser's localStorage holds the current ingredient list and any recipes
-  added on the page.
-- **Export / Import buttons** save or load a backup file (`pantry-data.json`) holding
-  the ingredients and the added recipes. This is how data moves between devices.
-  **It is private:** `.gitignore` excludes it, and it was removed from all of Git's history
-  before the project went on GitHub. Never commit it.
-- The data files are `.js`, not `.json`: a page opened by double-clicking (file://)
-  can't `fetch()` JSON files next to it, but it can load `<script>` files.
+- localStorage holds the ingredient list and any added/edited recipes.
+- **Export / Import** save or load `pantry-data.json`:
+  `{ app: "pantry-helper", version: 1, exportedAt, ingredients: [...], recipes: [...] }`.
+  `recipes` holds only added/edited recipes. Import validates every item, asks for
+  confirmation, then **replaces** (doesn't merge) the browser's data.
+  **The file is private:** `.gitignore` excludes it. Never commit it.
+- Data files are `.js`, not `.json`: a page opened by double-clicking (file://)
+  can't `fetch()` JSON files, but it can load `<script>` files.
+- Imported recipes live only in the browser (like hand-added ones), so they never go to GitHub.
 
 ## Files
 | File | Purpose |
 |---|---|
 | `index.html` | Page structure |
 | `style.css` | Look and layout |
-| `app.js` | Logic: ingredient list, matching, grouping, swaps, export/import |
-| `substitutions.js` | Editable table of plant-based swaps (draft for the user to review) |
-| `aliases.js` | Ingredient names that mean the same thing, words to ignore, and the staples |
-| `recipes.js` | Starter recipes written for this project |
+| `app.js` | Ingredient list, recipes (show/add/edit), matching, swaps, groups, export/import |
+| `importer.js` | Phase 2: ingredient-line reader, paste-a-recipe, bookmarklet |
+| `substitutions.js` | Editable table of plant-based swaps |
+| `aliases.js` | Same-name aliases, IGNORE_WORDS, and STAPLES |
+| `recipes.js` | Starter recipes written by Claude (not copied from websites) |
 | `README.md` | How to use the page (for people, not Claude) |
-| `pantry-data.json` | The user's exported pantry: private, ignored by Git |
 | `.gitignore` | Keeps `pantry-data.json` out of Git |
+| `.gitattributes` | LF line endings everywhere |
 
-A recipe has: name, ingredients (each can be optional), steps, and optional cook time and notes.
+A recipe has: name, ingredients (`{ item, amount?, optional? }`), steps, and optional
+time and notes. The form takes ingredient lines as "name, amount", with "(optional)"
+anywhere on the line.
 
-## Build steps
-1. [x] Git repo, CLAUDE.md, blank page
-2. [x] Ingredient list that's still there after a page refresh
-3. [x] Show recipes and add recipes with a form
-   - [x] Edit button on every recipe card (added between steps 3 and 4)
-4. [x] Matching (staples, aliases, plurals, optional)
-5. [x] Substitutions table and swap suggestions
-6. [x] Grouping, sorting, swaps summary
-7. [x] Export / Import buttons
-8. [x] Tidy up: crash-proofing (empty or punctuation-only names, damaged saved data,
-   damaged import files), a red banner when a data file has a typo, orphaned "your version"
-   recipes still show, phone layout checked, `.gitattributes` for line endings, README.md
-
-**Phase 2 (later):** import a recipe from a website link.
-
-## Where we left off
-See the checklist above. Work happens on the `first-version` branch.
-**Phase 1 is complete.** Work happens on `main` (`first-version` is the old phase-1 branch).
-Next: phase 2, importing a recipe from a website link.
-
-**On GitHub:** https://github.com/robotdinosaurgh/pantry-helper (public). The live site
-(GitHub Pages, from `main`, root folder) is https://robotdinosaurgh.github.io/pantry-helper/.
-To update the site: commit, then `git push`. It takes a minute or two to update.
-- Commits use the GitHub stand-in email (set in this repo's git config). History was
-  rewritten before the first push so the personal email and `pantry-data.json` appear
-  nowhere in it. Local-only tags `backup-before-private` and `backup-before-email` hold
-  the old history. Never push them. The user reviews `substitutions.js` and `aliases.js` themself
-(commenting out swaps they don't want with `//`) and commits those edits on their own.
-
-**Export / Import:** the file is `pantry-data.json`:
-`{ app: "pantry-helper", version: 1, exportedAt, ingredients: [...], recipes: [...] }`.
-`recipes` holds only added/edited recipes; the starters stay in recipes.js. Import checks
-`app` and the two lists, asks for confirmation, then **replaces** (doesn't merge) the
-browser's data.
-Starter recipes are written by Claude, not copied from websites.
-
-**Groups:** `recipeGroup()` sorts each recipe into ready / swaps / almost / more.
-"More" (3+ missing) recipes go in a closed "Need more shopping" box at the bottom, so
-they're out of the way but can still be opened and edited. Within a group: fewest missing,
-then fewest to buy, then A–Z. Each open card starts with a "Before you start" box
-(🔄 swaps to make, 🛒 things to buy).
-
-**Swaps:** `findSwap()` tries each swap in order and returns the first one the user fully
-owns (kind "owned"). Otherwise it returns the first swap listed (kind "buy"), or kind
-"none" if there's no table entry. A swap's `use` can be a string or a list (all needed).
-Missing optional ingredients only show owned swaps.
-The add-recipe form takes ingredient lines as "name, amount", with "(optional)" anywhere on the line.
-
-**Editing:** editing an added recipe updates it in place. Editing a starter recipe saves
-"your version" (an added recipe with `replaces: "<starter name>"`) that shows in the
-starter's place; its "Undo my changes" button deletes it and brings the original back.
-
-**Matching:** `plainName()` lowercases, turns punctuation into spaces, drops IGNORE_WORDS
-and makes the last word singular. `matchName()` then maps the name through ALIASES.
-STAPLES and IGNORE_WORDS live in `aliases.js`. "Canned" is not ignored on purpose:
-fresh tomatoes are a swap for canned ones, not the same thing.
+## How things work
+- **Matching:** `plainName()` lowercases, turns punctuation into spaces, drops IGNORE_WORDS
+  and makes the last word singular. `matchName()` then maps the name through ALIASES.
+  "Canned" is not ignored on purpose: fresh tomatoes are a swap for canned ones.
+- **Swaps:** `findSwap()` returns the first swap the user fully owns ("owned"), else the
+  first listed ("buy"), else "none". A swap's `use` can be a string or a list (all needed).
+  Missing optional ingredients only show owned swaps.
+- **Editing:** editing a starter saves "your version" (an added recipe with
+  `replaces: "<starter name>"`) shown in its place; "Undo my changes" deletes it.
+- **Safety:** names that are empty or only punctuation are skipped; damaged saved data and
+  damaged import files can't break the page; a red banner names a data file with a typo.
+- **Importing (importer.js):**
+  - `readIngredientLine()` splits "1 (15 oz) can chickpeas, drained" into item, amount,
+    optional and a prep note. Prep notes, servings and the source link go into the recipe's notes.
+  - `sortPastedRecipe()` sorts one pasted block: headings ("Ingredients", "Instructions")
+    if present, otherwise it guesses (numbered, long or full-sentence lines are steps).
+  - The bookmarklet (`bookmarkletCode`, turned into a `javascript:` link) runs on the recipe
+    site, reads its schema.org Recipe JSON-LD, and opens Pantry Helper with
+    `#import=<json>`. `receiveBookmarkletRecipe()` reads it, then clears the address.
+    Only `/* */` comments inside `bookmarkletCode`. It only works from the online site.
+  - Everything imported fills the form for the user to check; nothing saves automatically.
 
 ## Testing note
 The in-app browser can't open file:// pages, so Claude tests with a small
-PowerShell web server on http://localhost:8765. The user just double-clicks index.html.
+PowerShell web server on http://localhost:8765. The user uses the live site or
+double-clicks index.html.

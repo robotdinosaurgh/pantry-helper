@@ -156,8 +156,22 @@ button {
   margin-left: 0.4rem;
 }
 
-.delete-recipe {
+.card-buttons {
+  display: flex;
+  gap: 0.5rem;
   margin-top: 0.8rem;
+}
+
+.edit-recipe,
+#add-recipe-form button.secondary {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 0.3rem 0.8rem;
+}
+
+.delete-recipe {
   background: none;
   border: 1px solid #d9b3b3;
   color: #b23b3b;

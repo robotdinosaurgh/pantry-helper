@@ -121,14 +121,64 @@ function toLines(text) {
   return text.split("\n").map(line => line.trim()).filter(line => line !== "");
 }
 
-document.getElementById("add-recipe-form").addEventListener("submit", event => {
+// The opposite of parseIngredientLine: turn an ingredient back into a line of text,
+// so an existing recipe can be put back into the form for editing.
+function ingredientToLine(ingredient) {
+  let line = ingredient.item;
+  if (ingredient.amount) line += ", " + ingredient.amount;
+  if (ingredient.optional) line += " (optional)";
+  return line;
+}
+
+// ---------- The form has two modes: adding and editing ----------
+
+const recipeForm = document.getElementById("add-recipe-form");
+
+// null means "adding a new recipe".
+// While editing, it remembers which recipe: { recipe: ..., isAdded: true/false }
+let editing = null;
+
+function startEditing(recipe, isAdded) {
+  editing = { recipe: recipe, isAdded: isAdded };
+
+  // Fill every box with the recipe's current contents.
+  const fields = recipeForm.elements;
+  fields["name"].value = recipe.name;
+  fields["time"].value = recipe.time || "";
+  fields["ingredients"].value = recipe.ingredients.map(ingredientToLine).join("\n");
+  fields["steps"].value = recipe.steps.join("\n");
+  fields["notes"].value = recipe.notes || "";
+
+  // Change the labels so it's clear we're editing, not adding.
+  document.getElementById("recipe-form-title").textContent = "Edit: " + recipe.name;
+  document.getElementById("save-recipe-button").textContent = "Save changes";
+  document.getElementById("cancel-edit-button").hidden = false;
+
+  // Open the form and scroll down to it.
+  const box = document.getElementById("recipe-form-box");
+  box.open = true;
+  box.scrollIntoView({ behavior: "smooth" });
+}
+
+function stopEditing() {
+  editing = null;
+  recipeForm.reset(); // empty every box
+  document.getElementById("recipe-form-title").textContent = "Add a recipe";
+  document.getElementById("save-recipe-button").textContent = "Save recipe";
+  document.getElementById("cancel-edit-button").hidden = true;
+}
+
+document.getElementById("cancel-edit-button").addEventListener("click", () => {
+  stopEditing();
+  document.getElementById("recipe-form-box").open = false;
+});
+
+recipeForm.addEventListener("submit", event => {
   event.preventDefault();
-  const form = event.target;
   // form.elements lets us find each box by its name="..." in index.html.
-  const fields = form.elements;
+  const fields = recipeForm.elements;
 
   const recipe = {
-    id: Date.now(), // a unique number, so we can find this recipe later to delete it
     name: fields["name"].value.trim(),
     time: fields["time"].value.trim(),
     ingredients: toLines(fields["ingredients"].value).map(parseIngredientLine),
@@ -136,9 +186,27 @@ document.getElementById("add-recipe-form").addEventListener("submit", event => {
     notes: fields["notes"].value.trim(),
   };
 
-  addedRecipes.push(recipe);
+  if (editing === null) {
+    // Brand-new recipe. Date.now() gives a unique number so we can find it later.
+    recipe.id = Date.now();
+    addedRecipes.push(recipe);
+  } else if (editing.isAdded) {
+    // Editing one of your recipes: keep its id and swap the new version in.
+    recipe.id = editing.recipe.id;
+    if (editing.recipe.replaces) recipe.replaces = editing.recipe.replaces;
+    addedRecipes = addedRecipes.map(old => (old.id === recipe.id ? recipe : old));
+  } else {
+    // Editing a starter recipe: save "your version", which replaces the
+    // original on the page. We remember the original's name to know which one.
+    recipe.id = Date.now();
+    recipe.replaces = editing.recipe.name;
+    addedRecipes.push(recipe);
+  }
+
+  const wasEditing = editing !== null;
   saveAddedRecipes();
-  form.reset();
+  stopEditing();
+  if (wasEditing) document.getElementById("recipe-form-box").open = false;
   showRecipes();
 });
 
@@ -166,7 +234,8 @@ function makeRecipeCard(recipe, isAdded) {
   const title = makeElement("summary");
   title.appendChild(makeElement("span", recipe.name, "recipe-name"));
   if (recipe.time) title.appendChild(makeElement("span", recipe.time, "recipe-time"));
-  if (isAdded) title.appendChild(makeElement("span", "added by you", "tag"));
+  if (recipe.replaces) title.appendChild(makeElement("span", "your version", "tag"));
+  else if (isAdded) title.appendChild(makeElement("span", "added by you", "tag"));
   card.appendChild(title);
 
   card.appendChild(makeElement("h3", "Ingredients"));
@@ -186,23 +255,47 @@ function makeRecipeCard(recipe, isAdded) {
 
   if (recipe.notes) card.appendChild(makeElement("p", "Notes: " + recipe.notes, "hint"));
 
+  // Buttons at the bottom of the card.
+  const buttons = makeElement("div", "", "card-buttons");
+
+  const editButton = makeElement("button", "Edit", "edit-recipe");
+  editButton.addEventListener("click", () => startEditing(recipe, isAdded));
+  buttons.appendChild(editButton);
+
   if (isAdded) {
-    const deleteButton = makeElement("button", "Delete this recipe", "delete-recipe");
+    // For "your version" of a starter recipe, deleting it brings the original back.
+    const label = recipe.replaces ? "Undo my changes" : "Delete this recipe";
+    const question = recipe.replaces
+      ? "Go back to the original \"" + recipe.replaces + "\"?"
+      : "Delete \"" + recipe.name + "\"?";
+    const deleteButton = makeElement("button", label, "delete-recipe");
     deleteButton.addEventListener("click", () => {
       // confirm() pops up an OK / Cancel box, so nothing is deleted by accident.
-      if (confirm("Delete \"" + recipe.name + "\"?")) deleteRecipe(recipe.id);
+      if (confirm(question)) deleteRecipe(recipe.id);
     });
-    card.appendChild(deleteButton);
+    buttons.appendChild(deleteButton);
   }
 
+  card.appendChild(buttons);
   return card;
 }
 
 function showRecipes() {
   const list = document.getElementById("recipe-list");
   list.innerHTML = "";
-  for (const recipe of STARTER_RECIPES) list.appendChild(makeRecipeCard(recipe, false));
-  for (const recipe of addedRecipes) list.appendChild(makeRecipeCard(recipe, true));
+
+  // Starter recipes, unless you've saved your own version of one;
+  // then your version shows in its place.
+  for (const starter of STARTER_RECIPES) {
+    const yourVersion = addedRecipes.find(recipe => recipe.replaces === starter.name);
+    if (yourVersion) list.appendChild(makeRecipeCard(yourVersion, true));
+    else list.appendChild(makeRecipeCard(starter, false));
+  }
+
+  // Then the recipes you added from scratch.
+  for (const recipe of addedRecipes) {
+    if (!recipe.replaces) list.appendChild(makeRecipeCard(recipe, true));
+  }
 }
 
 // ---------- Start-up: draw everything once when the page opens ----------

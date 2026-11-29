@@ -33,8 +33,8 @@
     </section>
 
     <section id="add-recipe">
-      <details>
-        <summary><h2>Add a recipe</h2></summary>
+      <details id="recipe-form-box">
+        <summary><h2 id="recipe-form-title">Add a recipe</h2></summary>
         <form id="add-recipe-form">
           <label>Recipe name
             <input name="name" type="text" required placeholder="e.g. Mushroom Stroganoff">
@@ -59,7 +59,8 @@
             <textarea name="notes" rows="2"></textarea>
           </label>
 
-          <button type="submit">Save recipe</button>
+          <button type="submit" id="save-recipe-button">Save recipe</button>
+          <button type="button" id="cancel-edit-button" class="secondary" hidden>Cancel</button>
         </form>
       </details>
     </section>

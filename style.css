@@ -376,6 +376,51 @@ button {
   border-radius: 6px;
 }
 
+/* ---------- Save recipes from websites ---------- */
+
+#from-websites summary {
+  cursor: pointer;
+}
+
+#from-websites summary h2 {
+  display: inline;
+}
+
+#from-websites h3 {
+  font-size: 1rem;
+  margin: 1rem 0 0.3rem;
+}
+
+#from-websites ol {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
+.bookmarklet-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.bookmarklet {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  background: var(--accent);
+  color: white;
+  text-decoration: none;
+  border-radius: 6px;
+  cursor: grab;
+}
+
+#copy-bookmarklet {
+  padding: 0.5rem 1rem;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+}
+
 /* Keep line breaks in recipe notes. */
 .recipe-notes {
   white-space: pre-line;

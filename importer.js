@@ -2,6 +2,7 @@
 //   Part 1: reading one ingredient line, like "1 (15 oz) can chickpeas, drained"
 //   Part 2: turning imported text into a recipe, and putting it in the form to check
 //   Part 3: "Paste a recipe": sorting one big pasted block into name, ingredients, steps
+//   Part 4: the "Save to Pantry Helper" bookmark, and receiving what it sends
 //
 // Reading recipes written by other people is never perfect, so everything
 // imported goes into the recipe form first, for you to check before saving.
@@ -71,18 +72,22 @@ function readIngredientLine(rawLine) {
   // Tidy up: drop list bullets and checkboxes, and squash repeated spaces.
   text = text.replace(/^[\s\-–•*▢□☐✓✔·]+(?=\S)/, "").replace(/\s+/g, " ").trim();
 
-  // Is it optional? Look before removing anything.
-  const lower = text.toLowerCase();
-  const optional = OPTIONAL_PHRASES.some(phrase => lower.includes(phrase));
-
   // Take out anything in brackets. "(15 oz)" is a size, so it goes in the amount.
-  // "(optional)" and similar are dropped, since we already noted it.
+  // A bracket that STARTS with an optional phrase, like "(optional)" or "(for garnish)",
+  // marks the ingredient optional. "(plus more for garnish)" doesn't: it's just extra.
   const sizes = [];
+  let optional = false;
   text = text.replace(/\(([^)]*)\)/g, (match, inside) => {
-    const isOptionalNote = OPTIONAL_PHRASES.some(phrase => inside.toLowerCase().includes(phrase));
-    if (!isOptionalNote && inside.trim() !== "") sizes.push("(" + inside.trim() + ")");
+    const content = inside.replace(/^[(\s]+/, "").trim(); // "((plus..." -> "plus..."
+    const isOptionalNote = OPTIONAL_PHRASES.some(phrase => content.toLowerCase().startsWith(phrase));
+    if (isOptionalNote) optional = true;
+    else if (content !== "") sizes.push("(" + content + ")");
     return " ";
-  }).replace(/\s+/g, " ").trim();
+  }).replace(/[()]/g, " ").replace(/\s+/g, " ").trim(); // also drop any stray brackets
+
+  // Optional phrases outside brackets count too: "Salt, to taste".
+  const lower = text.toLowerCase();
+  if (OPTIONAL_PHRASES.some(phrase => lower.includes(phrase))) optional = true;
 
   // Everything after the first comma is preparation: "chickpeas, drained and rinsed".
   let note = "";
@@ -127,6 +132,13 @@ function readIngredientLine(rawLine) {
   // Drop leftover "to taste"/"for serving" style phrases from the name.
   for (const phrase of OPTIONAL_PHRASES) item = item.replace(phrase, "").trim();
   item = item.replace(/\s+/g, " ").replace(/[\s.;:]+$/, "");
+
+  // "lemon juice" / "orange zest" -> you need a lemon / an orange.
+  const citrusMatch = item.match(/^(?:[a-z-]+ )*?(lemon|lime|orange)s? (juice|zest)$/); // "fresh lime juice" too
+  if (citrusMatch) {
+    item = citrusMatch[1];
+    partOf = partOf || citrusMatch[2];
+  }
 
   // "salt and pepper": salt is a staple, so the part worth checking is the pepper.
   if (/^salt (and|&) (black |ground |ground black )?pepper$/.test(item)) item = "black pepper";
@@ -277,3 +289,174 @@ document.getElementById("paste-button").addEventListener("click", () => {
   reviewImportedRecipe(sortPastedRecipe(box.value));
   box.value = "";
 });
+
+// =====================================================================
+// Part 4: the "Save to Pantry Helper" bookmark (a "bookmarklet")
+// =====================================================================
+
+// This function is the bookmark. It is never run on this page: the page turns
+// its text into a bookmark link. When you click the bookmark on a recipe website,
+// this code runs ON THAT WEBSITE, where it's allowed to read the page.
+//
+// Most recipe websites include a hidden summary of the recipe in a standard format
+// (called schema.org "Recipe", written as JSON-LD) for search engines. We read that,
+// then open Pantry Helper with the recipe added to the address after a "#".
+// Everything after "#" stays in your browser; it's never sent to any server.
+//
+// (Comments inside the function use /* */ because some browsers squash a bookmark
+// onto one line, and a // comment would then hide all the code after it.)
+function bookmarkletCode(pantryAddress) {
+  /* Look through some JSON-LD data for the recipe part. */
+  function findRecipe(data) {
+    if (!data || typeof data !== "object") return null;
+    if (Array.isArray(data)) {
+      for (const part of data) {
+        const found = findRecipe(part);
+        if (found) return found;
+      }
+      return null;
+    }
+    const type = data["@type"];
+    if (type === "Recipe" || (Array.isArray(type) && type.includes("Recipe"))) return data;
+    if (data["@graph"]) return findRecipe(data["@graph"]);
+    return null;
+  }
+
+  let recipe = null;
+  for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
+    try { recipe = findRecipe(JSON.parse(script.textContent)); } catch (error) { /* skip broken data */ }
+    if (recipe) break;
+  }
+  if (!recipe) {
+    alert("Pantry Helper couldn't find a recipe on this page. " +
+      "Try copying the recipe and using \"Paste a whole recipe\" instead.");
+    return;
+  }
+
+  /* Steps can be plain text, a list, or "sections" of steps. Collect them all as text. */
+  const steps = [];
+  function addSteps(part) {
+    if (!part) return;
+    if (typeof part === "string") { steps.push(part); return; }
+    if (Array.isArray(part)) { part.forEach(addSteps); return; }
+    if (part.itemListElement) { addSteps(part.itemListElement); return; }
+    if (part.text) steps.push(part.text);
+    else if (part.name) steps.push(part.name);
+  }
+  addSteps(recipe.recipeInstructions);
+
+  const yieldInfo = Array.isArray(recipe.recipeYield) ? recipe.recipeYield[0] : recipe.recipeYield;
+  const data = {
+    name: recipe.name || document.title,
+    ingredients: recipe.recipeIngredient || recipe.ingredients || [],
+    steps: steps,
+    time: recipe.totalTime || recipe.cookTime || "",
+    servings: yieldInfo ? String(yieldInfo) : "",
+    source: location.href,
+  };
+  window.open(pantryAddress + "#import=" + encodeURIComponent(JSON.stringify(data)), "_blank");
+}
+
+// This page's own address, without any "#..." on the end.
+function pantryAddress() {
+  return location.href.split("#")[0];
+}
+
+// Turn bookmarkletCode into a bookmark link: "javascript:(the function)(this page's address)".
+function makeBookmarkletLink() {
+  const code = "(" + bookmarkletCode.toString() + ")(" + JSON.stringify(pantryAddress()) + ")";
+  return "javascript:" + encodeURIComponent(code);
+}
+
+// ---------- Receiving a recipe from the bookmark ----------
+
+// Website text sometimes contains codes like "&amp;" or bits of HTML like "<p>".
+// This turns it into plain text. (DOMParser only reads the text; it never runs anything.)
+function plainText(value) {
+  const text = String(value == null ? "" : value);
+  return new DOMParser().parseFromString(text, "text/html").documentElement.textContent.trim();
+}
+
+// Websites write times like "PT1H15M" (1 hour 15 minutes). Make that readable.
+function readableTime(value) {
+  const match = String(value).match(/^P(?:\d+D)?T?(?:(\d+)H)?(?:(\d+)M)?/i);
+  if (!match || (!match[1] && !match[2])) return plainText(value);
+  const parts = [];
+  if (match[1]) parts.push(match[1] + " hr");
+  if (match[2]) parts.push(match[2] + " min");
+  return parts.join(" ");
+}
+
+// When the page opens with "#import=..." in its address, read the recipe from it.
+function receiveBookmarkletRecipe() {
+  if (!location.hash.startsWith("#import=")) return;
+
+  let data;
+  try {
+    data = JSON.parse(decodeURIComponent(location.hash.slice("#import=".length)));
+  } catch (error) {
+    data = null;
+  }
+  // Take the recipe out of the address, so refreshing doesn't import it again.
+  history.replaceState(null, "", location.pathname + location.search);
+  if (!data || typeof data !== "object") return;
+
+  // Be careful with what came in: keep only text, and not too much of it.
+  const asList = value => (Array.isArray(value) ? value : [value]).slice(0, 100);
+  const ingredientLines = asList(data.ingredients || []).map(plainText).filter(Boolean);
+  // A single block of steps with line breaks becomes separate steps.
+  const stepLines = asList(data.steps || [])
+    .flatMap(step => String(step).split(/\n+/))
+    .map(plainText).filter(Boolean)
+    .map(step => step.replace(/^(step\s*)?\d+\s*[.):\-]?\s+(?=\D)/i, ""));
+
+  const notes = [];
+  if (data.servings) notes.push("Serves " + plainText(data.servings).replace(/^serves\s*/i, ""));
+
+  const source = /^https?:\/\//.test(String(data.source)) ? String(data.source).slice(0, 500) : "";
+
+  reviewImportedRecipe(buildImportedRecipe({
+    name: plainText(data.name).slice(0, 200),
+    time: data.time ? readableTime(data.time).slice(0, 50) : "",
+    ingredientLines: ingredientLines,
+    stepLines: stepLines,
+    notes: notes,
+    source: source,
+  }));
+}
+
+// ---------- The bookmark button and setup help on the page ----------
+
+const bookmarkletLink = document.getElementById("bookmarklet");
+bookmarkletLink.href = makeBookmarkletLink();
+
+// Clicking it here does nothing useful, so explain what to do instead.
+bookmarkletLink.addEventListener("click", event => {
+  event.preventDefault();
+  showBookmarkletMessage("Drag this button to your bookmarks bar, then click it while you're on a recipe website.");
+});
+
+document.getElementById("copy-bookmarklet").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(bookmarkletLink.href);
+    showBookmarkletMessage("Copied! Now follow the phone steps below.");
+  } catch (error) {
+    showBookmarkletMessage("Your browser didn't allow copying. Long-press the green button and choose \"Copy link\" instead.");
+  }
+});
+
+function showBookmarkletMessage(text) {
+  const message = document.getElementById("bookmarklet-message");
+  message.textContent = text;
+  message.hidden = false;
+}
+
+// Websites aren't allowed to open files on your computer, so the bookmark
+// only works with the online version of this page.
+if (location.protocol === "file:") {
+  showBookmarkletMessage("Note: the bookmark only works with the online version of Pantry Helper " +
+    "(https://robotdinosaurgh.github.io/pantry-helper/). Set it up from there.");
+}
+
+receiveBookmarkletRecipe(); // when the page opens with a recipe in its address
+window.addEventListener("hashchange", receiveBookmarkletRecipe); // or when it's already open

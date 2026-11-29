@@ -46,6 +46,8 @@ There are no accounts, no installs, and no server.
 | `substitutions.js` | Editable table of plant-based swaps (draft for the user to review) |
 | `aliases.js` | Ingredient names that mean the same thing, words to ignore, and the staples |
 | `recipes.js` | Starter recipes written for this project |
+| `README.md` | How to use the page (for people, not Claude) |
+| `pantry-data.json` | The user's exported pantry, committed by them |
 
 A recipe has: name, ingredients (each can be optional), steps, and optional cook time and notes.
 
@@ -58,13 +60,16 @@ A recipe has: name, ingredients (each can be optional), steps, and optional cook
 5. [x] Substitutions table and swap suggestions
 6. [x] Grouping, sorting, swaps summary
 7. [x] Export / Import buttons
-8. [ ] Tidy up
+8. [x] Tidy up: crash-proofing (empty or punctuation-only names, damaged saved data,
+   damaged import files), a red banner when a data file has a typo, orphaned "your version"
+   recipes still show, phone layout checked, `.gitattributes` for line endings, README.md
 
 **Phase 2 (later):** import a recipe from a website link.
 
 ## Where we left off
 See the checklist above. Work happens on the `first-version` branch.
-Next: step 8 (tidy up). The user reviews `substitutions.js` and `aliases.js` themself
+**Phase 1 is complete** on the `first-version` branch. Next: merge it into `main` (if not done
+yet), then phase 2: importing a recipe from a website link. The user reviews `substitutions.js` and `aliases.js` themself
 (commenting out swaps they don't want with `//`) and commits those edits on their own.
 
 **Export / Import:** the file is `pantry-data.json`:

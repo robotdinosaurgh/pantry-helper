@@ -28,10 +28,45 @@
 
     <section id="recipes">
       <h2>What we can cook</h2>
-      <p class="hint">Coming soon: recipes sorted by what you can make.</p>
+      <p class="hint">Click a recipe to see it. (Coming soon: sorting by what you can make.)</p>
+      <div id="recipe-list"></div>
+    </section>
+
+    <section id="add-recipe">
+      <details>
+        <summary><h2>Add a recipe</h2></summary>
+        <form id="add-recipe-form">
+          <label>Recipe name
+            <input name="name" type="text" required placeholder="e.g. Mushroom Stroganoff">
+          </label>
+
+          <label>Time (optional)
+            <input name="time" type="text" placeholder="e.g. 30 min">
+          </label>
+
+          <label>Ingredients, one per line
+            <textarea name="ingredients" rows="6" required
+              placeholder="ingredient, amount&#10;mushrooms, 1 lb&#10;onion, 1&#10;parsley, a handful (optional)"></textarea>
+          </label>
+          <p class="hint">Write the ingredient name first, then a comma and the amount (the amount
+            can be left out). Add <strong>(optional)</strong> to garnishes and extras.</p>
+
+          <label>Steps, one per line
+            <textarea name="steps" rows="5" required></textarea>
+          </label>
+
+          <label>Notes (optional)
+            <textarea name="notes" rows="2"></textarea>
+          </label>
+
+          <button type="submit">Save recipe</button>
+        </form>
+      </details>
     </section>
   </main>
 
+  <!-- Order matters: the data files load first, then app.js uses them. -->
+  <script src="recipes.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

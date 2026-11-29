@@ -52,7 +52,7 @@ A recipe has: name, ingredients (each can be optional), steps, and optional cook
 ## Build steps
 1. [x] Git repo, CLAUDE.md, blank page
 2. [x] Ingredient list that's still there after a page refresh
-3. [ ] Show recipes and add recipes with a form
+3. [x] Show recipes and add recipes with a form
 4. [ ] Matching (staples, aliases, plurals, optional)
 5. [ ] Substitutions table and swap suggestions
 6. [ ] Grouping, sorting, swaps summary
@@ -63,7 +63,8 @@ A recipe has: name, ingredients (each can be optional), steps, and optional cook
 
 ## Where we left off
 See the checklist above. Work happens on the `first-version` branch.
-Next: step 3 (recipes). Starter recipes are written by Claude, not copied from websites.
+Next: step 4 (matching). Starter recipes are written by Claude, not copied from websites.
+The add-recipe form takes ingredient lines as "name, amount", with "(optional)" anywhere on the line.
 
 ## Testing note
 The in-app browser can't open file:// pages, so Claude tests with a small

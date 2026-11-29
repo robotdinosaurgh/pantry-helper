@@ -18,17 +18,17 @@ const SUBSTITUTIONS = {
   // ---------- Citrus, vinegar and sauces ----------
   "lemon": [
     { use: "lime", how: "same amount" },
-    { use: "apple cider vinegar", how: "use about half as much" },
-    { use: "white vinegar", how: "use about half as much" },
+//    { use: "apple cider vinegar", how: "use about half as much" },
+//    { use: "white vinegar", how: "use about half as much" },
   ],
   "lime": [
     { use: "lemon", how: "same amount" },
-    { use: "apple cider vinegar", how: "use about half as much" },
+//    { use: "apple cider vinegar", how: "use about half as much" },
   ],
   "rice vinegar": [
     { use: "apple cider vinegar", how: "same amount, plus a pinch of sugar" },
     { use: "white vinegar", how: "use a little less, plus a pinch of sugar" },
-    { use: "lemon", how: "same amount of juice" },
+//    { use: "lemon", how: "same amount of juice" },
   ],
   "apple cider vinegar": [
     { use: "white vinegar", how: "same amount" },
@@ -178,9 +178,9 @@ const SUBSTITUTIONS = {
     { use: "corn", how: "same amount" },
     { use: "green bean", how: "same amount, cut small" },
   ],
-  "avocado": [
-    { use: "hummus", how: "a spoonful per serving" },
-  ],
+ // "avocado": [
+ //   { use: "hummus", how: "a spoonful per serving" },
+ // ],
 
   // ---------- Beans, grains and proteins ----------
   "chickpea": [

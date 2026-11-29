@@ -8,6 +8,7 @@
 
 const ALIASES = {
   "green onion": ["scallion", "spring onion"],
+  "white onion": ["sweet onion"],
   "chickpea": ["garbanzo bean", "garbanzo"],
   "cilantro": ["coriander leaf", "coriander leaves"],
   "bell pepper": ["capsicum", "red pepper", "green pepper", "yellow pepper", "sweet pepper"],
@@ -40,7 +41,7 @@ const ALIASES = {
 // and "ground cumin" matches "cumin". Add or remove words as you like.
 const IGNORE_WORDS = [
   "fresh", "frozen", "dried", "chopped", "diced", "minced", "sliced",
-  "ground", "organic", "raw", "large", "small", "medium", "whole", "hot", "cold"
+  "ground", "organic", "raw", "large", "small", "medium", "whole",
 ];
 
 // Always counted as available, so you never have to list them.

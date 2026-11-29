@@ -42,6 +42,9 @@ const ALIASES = {
 const IGNORE_WORDS = [
   "fresh", "frozen", "dried", "chopped", "diced", "minced", "sliced",
   "ground", "organic", "raw", "large", "small", "medium", "whole",
+  // Common on recipe websites (added for importing):
+  "unsweetened", "baby", "extra", "firm", "virgin", "low", "sodium", "reduced",
+  "packed", "peeled", "grated", "toasted", "roasted", "cooked", "uncooked", "rinsed", "drained",
 ];
 
 // Always counted as available, so you never have to list them.

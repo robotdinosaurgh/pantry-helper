@@ -36,12 +36,14 @@ function addIngredients(text) {
   ingredients.sort();
   saveIngredients();
   showIngredients();
+  showRecipes(); // what you can cook just changed
 }
 
 function removeIngredient(name) {
   ingredients = ingredients.filter(item => item !== name);
   saveIngredients();
   showIngredients();
+  showRecipes();
 }
 
 // ---------- Showing the list on the page ----------
@@ -228,21 +230,34 @@ function makeElement(tag, text, className) {
 
 // Build one recipe "card". It uses <details>, which the browser opens and
 // closes for us when you click the title.
-function makeRecipeCard(recipe, isAdded) {
+function makeRecipeCard(recipe, isAdded, owned) {
   const card = makeElement("details", "", "recipe");
+  card.dataset.name = recipe.name; // lets showRecipes remember which cards were open
+  const result = checkRecipe(recipe, owned);
 
   const title = makeElement("summary");
   title.appendChild(makeElement("span", recipe.name, "recipe-name"));
   if (recipe.time) title.appendChild(makeElement("span", recipe.time, "recipe-time"));
   if (recipe.replaces) title.appendChild(makeElement("span", "your version", "tag"));
   else if (isAdded) title.appendChild(makeElement("span", "added by you", "tag"));
+
+  // Badge on the right: either "have everything" or how many are missing.
+  if (result.missing.length === 0) {
+    title.appendChild(makeElement("span", "✓ have everything", "badge badge-ready"));
+  } else {
+    title.appendChild(makeElement("span", "missing " + result.missing.length, "badge badge-missing"));
+  }
   card.appendChild(title);
 
   card.appendChild(makeElement("h3", "Ingredients"));
-  const ingredientList = makeElement("ul");
+  const ingredientList = makeElement("ul", "", "ingredients");
   for (const ingredient of recipe.ingredients) {
     const text = ingredient.amount ? ingredient.amount + " " + ingredient.item : ingredient.item;
     const line = makeElement("li", text);
+    // Mark each line: ✓ you have it, ✗ you don't. Missing optional ones are just greyed out.
+    const youHaveIt = result.have.includes(ingredient);
+    line.className = youHaveIt ? "have" : ingredient.optional ? "skip" : "missing";
+    line.prepend(makeElement("span", youHaveIt ? "✓ " : "✗ ", "mark"));
     if (ingredient.optional) line.appendChild(makeElement("span", "optional", "tag"));
     ingredientList.appendChild(line);
   }
@@ -282,20 +297,98 @@ function makeRecipeCard(recipe, isAdded) {
 
 function showRecipes() {
   const list = document.getElementById("recipe-list");
+
+  // Remember which cards are open, so redrawing doesn't snap them shut.
+  const openNames = [...list.querySelectorAll("details[open]")].map(card => card.dataset.name);
   list.innerHTML = "";
+
+  const owned = ownedNames(); // work this out once, then check every recipe against it
+  const cards = [];
 
   // Starter recipes, unless you've saved your own version of one;
   // then your version shows in its place.
   for (const starter of STARTER_RECIPES) {
     const yourVersion = addedRecipes.find(recipe => recipe.replaces === starter.name);
-    if (yourVersion) list.appendChild(makeRecipeCard(yourVersion, true));
-    else list.appendChild(makeRecipeCard(starter, false));
+    if (yourVersion) cards.push(makeRecipeCard(yourVersion, true, owned));
+    else cards.push(makeRecipeCard(starter, false, owned));
   }
 
   // Then the recipes you added from scratch.
   for (const recipe of addedRecipes) {
-    if (!recipe.replaces) list.appendChild(makeRecipeCard(recipe, true));
+    if (!recipe.replaces) cards.push(makeRecipeCard(recipe, true, owned));
   }
+
+  for (const card of cards) {
+    if (openNames.includes(card.dataset.name)) card.open = true;
+    list.appendChild(card);
+  }
+}
+
+// =====================================================================
+// Part 3: matching recipe ingredients against what you have
+// =====================================================================
+
+// Make a name "plain" so different spellings compare equal:
+//   "  Frozen Green-Peas " -> "green pea"
+// Steps: lowercase, swap punctuation for spaces, drop describing words
+// (IGNORE_WORDS in aliases.js), and make the last word singular.
+function plainName(name) {
+  let words = name
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, " ") // anything that isn't a letter, number or space
+    .split(" ")
+    .filter(word => word !== "");
+
+  const kept = words.filter(word => !IGNORE_WORDS.includes(word));
+  if (kept.length > 0) words = kept; // don't throw away every word
+
+  words[words.length - 1] = singular(words[words.length - 1]);
+  return words.join(" ");
+}
+
+// A simple guess at the singular of an English word. Not perfect, but since
+// we apply it to BOTH sides (your list and the recipe), small mistakes cancel out.
+function singular(word) {
+  if (word.length <= 3) return word;                         // "gas", "pea"
+  if (word.endsWith("ies")) return word.slice(0, -3) + "y";  // berries -> berry
+  if (word.endsWith("oes")) return word.slice(0, -2);        // tomatoes -> tomato
+  if (/(ch|sh|x|ss)es$/.test(word)) return word.slice(0, -2); // radishes -> radish
+  if (word.endsWith("ss") || word.endsWith("us")) return word; // hummus stays hummus
+  if (word.endsWith("s")) return word.slice(0, -1);          // lentils -> lentil
+  return word;
+}
+
+// Build a lookup table from ALIASES: every name points to its main name.
+//   { "scallion": "green onion", "spring onion": "green onion", "green onion": "green onion", ... }
+const aliasLookup = {};
+for (const mainName in ALIASES) {
+  const main = plainName(mainName);
+  aliasLookup[main] = main;
+  for (const otherName of ALIASES[mainName]) {
+    aliasLookup[plainName(otherName)] = main;
+  }
+}
+
+// The name we actually compare: plain, then swapped for its main name if it has one.
+function matchName(name) {
+  const plain = plainName(name);
+  return aliasLookup[plain] || plain;
+}
+
+// Everything you have, plus the staples, as a Set (a list that's fast to search).
+function ownedNames() {
+  return new Set([...ingredients, ...STAPLES].map(matchName));
+}
+
+// Check one recipe. Returns which ingredients you have, and which required ones are missing.
+function checkRecipe(recipe, owned) {
+  const have = [];
+  const missing = []; // only required ingredients; optional ones never count
+  for (const ingredient of recipe.ingredients) {
+    if (owned.has(matchName(ingredient.item))) have.push(ingredient);
+    else if (!ingredient.optional) missing.push(ingredient);
+  }
+  return { have: have, missing: missing };
 }
 
 // ---------- Start-up: draw everything once when the page opens ----------

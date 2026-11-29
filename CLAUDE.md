@@ -44,7 +44,7 @@ There are no accounts, no installs, and no server.
 | `style.css` | Look and layout |
 | `app.js` | Logic: ingredient list, matching, grouping, swaps, export/import |
 | `substitutions.js` | Editable table of plant-based swaps (draft for the user to review) |
-| `aliases.js` | Ingredient names that mean the same thing |
+| `aliases.js` | Ingredient names that mean the same thing, words to ignore, and the staples |
 | `recipes.js` | Starter recipes written for this project |
 
 A recipe has: name, ingredients (each can be optional), steps, and optional cook time and notes.
@@ -53,7 +53,8 @@ A recipe has: name, ingredients (each can be optional), steps, and optional cook
 1. [x] Git repo, CLAUDE.md, blank page
 2. [x] Ingredient list that's still there after a page refresh
 3. [x] Show recipes and add recipes with a form
-4. [ ] Matching (staples, aliases, plurals, optional)
+   - [x] Edit button on every recipe card (added between steps 3 and 4)
+4. [x] Matching (staples, aliases, plurals, optional)
 5. [ ] Substitutions table and swap suggestions
 6. [ ] Grouping, sorting, swaps summary
 7. [ ] Export / Import buttons
@@ -63,8 +64,18 @@ A recipe has: name, ingredients (each can be optional), steps, and optional cook
 
 ## Where we left off
 See the checklist above. Work happens on the `first-version` branch.
-Next: step 4 (matching). Starter recipes are written by Claude, not copied from websites.
+Next: step 5 (substitutions table and swap suggestions). Starter recipes are written by
+Claude, not copied from websites.
 The add-recipe form takes ingredient lines as "name, amount", with "(optional)" anywhere on the line.
+
+**Editing:** editing an added recipe updates it in place. Editing a starter recipe saves
+"your version" (an added recipe with `replaces: "<starter name>"`) that shows in the
+starter's place; its "Undo my changes" button deletes it and brings the original back.
+
+**Matching:** `plainName()` lowercases, turns punctuation into spaces, drops IGNORE_WORDS
+and makes the last word singular. `matchName()` then maps the name through ALIASES.
+STAPLES and IGNORE_WORDS live in `aliases.js`. "Canned" is not ignored on purpose:
+fresh tomatoes are a swap for canned ones, not the same thing.
 
 ## Testing note
 The in-app browser can't open file:// pages, so Claude tests with a small

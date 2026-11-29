@@ -156,6 +156,47 @@ button {
   margin-left: 0.4rem;
 }
 
+/* "have everything" / "missing 2" on the right of each recipe title. */
+.badge {
+  margin-left: auto; /* pushes the badge to the far right */
+  font-size: 0.8rem;
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  white-space: nowrap;
+}
+
+.badge-ready {
+  background: #e3f1e3;
+  color: var(--accent);
+}
+
+.badge-missing {
+  background: #fbeee2;
+  color: #a35a1c;
+}
+
+/* ✓ and ✗ next to each ingredient. */
+.ingredients .mark {
+  font-weight: 700;
+}
+
+.ingredients .have .mark {
+  color: var(--accent);
+}
+
+.ingredients .missing .mark {
+  color: #b23b3b;
+}
+
+.ingredients .skip {
+  color: var(--muted);
+}
+
+.recipe ul.ingredients {
+  list-style: none;
+  padding-left: 0.2rem;
+}
+
 .card-buttons {
   display: flex;
   gap: 0.5rem;

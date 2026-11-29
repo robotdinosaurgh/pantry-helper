@@ -1,0 +1,65 @@
+# Pantry Helper — project notes
+
+## What we're building
+A single webpage that helps two people (plant-based eaters) decide what to cook
+from the ingredients they have. You open `index.html` by double-clicking it.
+There are no accounts, no installs, and no server.
+
+## How to work with the user
+- The user is a beginner and wants to learn: explain each step in plain English,
+  and give a small hands-on task after each feature.
+- Commit after every working feature, then say what was saved.
+- Ask before making big design decisions.
+
+## Rules the app follows
+- **Staples are always available:** oil, water, salt, flour, sugar.
+- **Loose name matching:** ignore capital letters and extra spaces, treat simple plurals as
+  the same word, and use the alias list in `aliases.js` (e.g. scallions = green onions).
+- **Optional ingredients** (garnishes etc.) never count as missing.
+- **Recipe groups**, shown in this order:
+  1. **Ready to cook:** nothing missing.
+  2. **Makeable with swaps:** 1–2 missing, and each one has a swap the user owns
+     (staples count as owned).
+  3. **Almost (one quick shopping trip):** 1–2 missing, and at least one needs a
+     store-bought swap or the real ingredient. Shows a "you could pick this up" note.
+  - Recipes missing 3 or more are hidden.
+- For each missing ingredient, suggest a swap the user owns first. If there isn't one,
+  show a generic swap as a "you could pick this up" note.
+- Each recipe has a **swaps summary near the top** that lists the changes needed before
+  cooking.
+
+## Data and saving
+- The browser's localStorage holds the current ingredient list and any recipes
+  added on the page.
+- **Export / Import buttons** save or load a backup file (`pantry-data.json`) holding
+  the ingredients and the added recipes. This is how data moves between devices.
+  If the user saves the file into this folder, Git can track it too.
+- The data files are `.js`, not `.json`: a page opened by double-clicking (file://)
+  can't `fetch()` JSON files next to it, but it can load `<script>` files.
+
+## Files
+| File | Purpose |
+|---|---|
+| `index.html` | Page structure |
+| `style.css` | Look and layout |
+| `app.js` | Logic: ingredient list, matching, grouping, swaps, export/import |
+| `substitutions.js` | Editable table of plant-based swaps (draft for the user to review) |
+| `aliases.js` | Ingredient names that mean the same thing |
+| `recipes.js` | Starter recipes written for this project |
+
+A recipe has: name, ingredients (each can be optional), steps, and optional cook time and notes.
+
+## Build steps
+1. [x] Git repo, CLAUDE.md, blank page
+2. [ ] Ingredient list that's still there after a page refresh
+3. [ ] Show recipes and add recipes with a form
+4. [ ] Matching (staples, aliases, plurals, optional)
+5. [ ] Substitutions table and swap suggestions
+6. [ ] Grouping, sorting, swaps summary
+7. [ ] Export / Import buttons
+8. [ ] Tidy up
+
+**Phase 2 (later):** import a recipe from a website link.
+
+## Where we left off
+See the checklist above. Work happens on the `first-version` branch.

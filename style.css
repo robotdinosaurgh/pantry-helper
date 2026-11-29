@@ -1,0 +1,52 @@
+/* Colors are kept in one place so they're easy to change. */
+:root {
+  --bg: #f7f5ef;
+  --card: #ffffff;
+  --text: #2b2b2b;
+  --muted: #6b6b6b;
+  --accent: #3f7d4e;   /* leafy green */
+  --border: #ddd8cc;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+header,
+main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+header {
+  padding-top: 2rem;
+}
+
+h1 {
+  margin: 0;
+  color: var(--accent);
+}
+
+.tagline,
+.hint {
+  color: var(--muted);
+  margin-top: 0.25rem;
+}
+
+section {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin: 1.25rem 0;
+}
+
+h2 {
+  margin-top: 0;
+  font-size: 1.2rem;
+}

@@ -15,7 +15,15 @@
   <main>
     <section id="pantry">
       <h2>What we have</h2>
-      <p class="hint">Coming soon: your ingredient list.</p>
+      <form id="add-ingredient-form">
+        <input id="ingredient-input" type="text" autocomplete="off"
+               placeholder="e.g. chickpeas, spinach, lemon">
+        <button type="submit">Add</button>
+      </form>
+      <p class="hint">Tip: add several at once by separating them with commas.
+        Oil, water, salt, flour and sugar are always counted, so you don't need to add them.</p>
+      <ul id="ingredient-list"></ul>
+      <p id="empty-message" class="hint">No ingredients yet.</p>
     </section>
 
     <section id="recipes">
@@ -23,5 +31,7 @@
       <p class="hint">Coming soon: recipes sorted by what you can make.</p>
     </section>
   </main>
+
+  <script src="app.js"></script>
 </body>
 </html>

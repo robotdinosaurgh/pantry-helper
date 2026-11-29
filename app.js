@@ -565,6 +565,97 @@ function swapText(swap) {
   return swapNeeds(swap).join(" + ");
 }
 
+// =====================================================================
+// Part 5: Export and Import (backup file / moving to another device)
+// =====================================================================
+
+// "1 recipe" but "2 recipes": add an "s" unless there's exactly one.
+function countOf(number, word) {
+  return number + " " + word + (number === 1 ? "" : "s");
+}
+
+// Show a short message under the backup buttons.
+function showBackupMessage(text) {
+  const message = document.getElementById("backup-message");
+  message.textContent = text;
+  message.hidden = false;
+}
+
+// ---------- Export ----------
+
+document.getElementById("export-button").addEventListener("click", () => {
+  // Everything we keep in the browser, bundled into one object.
+  const data = {
+    app: "pantry-helper", // a label so Import can tell this is the right kind of file
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    ingredients: ingredients,
+    recipes: addedRecipes,
+  };
+
+  // JSON.stringify(data, null, 2) turns it into text, nicely indented
+  // so the file is easy to read (and so Git can show clear line-by-line changes).
+  const text = JSON.stringify(data, null, 2);
+
+  // The browser "downloads" text we made ourselves: wrap it in a Blob (a file in memory),
+  // make a temporary link to it, and click that link for you.
+  const file = new Blob([text], { type: "application/json" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = "pantry-data.json";
+  link.click();
+  URL.revokeObjectURL(link.href); // tidy up the temporary link
+
+  showBackupMessage("Exported " + countOf(ingredients.length, "ingredient") + " and " +
+    countOf(addedRecipes.length, "recipe") + " to pantry-data.json (check your Downloads folder).");
+});
+
+// ---------- Import ----------
+
+// The visible "Import from file…" button just clicks the hidden file picker.
+document.getElementById("import-button").addEventListener("click", () => {
+  document.getElementById("import-file").click();
+});
+
+// Runs when you've picked a file.
+document.getElementById("import-file").addEventListener("change", async event => {
+  const picker = event.target;
+  const chosen = picker.files[0];
+  picker.value = ""; // reset, so picking the same file again still works
+  if (!chosen) return;
+
+  let data;
+  try {
+    data = JSON.parse(await chosen.text()); // read the file, then turn its text back into data
+  } catch (error) {
+    showBackupMessage("Couldn't read that file. Is it a pantry-data.json from Export?");
+    return;
+  }
+
+  // Check it looks like our file before replacing anything.
+  if (data.app !== "pantry-helper" || !Array.isArray(data.ingredients) || !Array.isArray(data.recipes)) {
+    showBackupMessage("That file doesn't look like a Pantry Helper export, so nothing was changed.");
+    return;
+  }
+
+  const question = "Replace what's on this page with the file?\n\n" +
+    "The file has " + countOf(data.ingredients.length, "ingredient") + " and " +
+    countOf(data.recipes.length, "recipe") + ".\n" +
+    "This page has " + countOf(ingredients.length, "ingredient") + " and " +
+    countOf(addedRecipes.length, "recipe") + ".";
+  if (!confirm(question)) return;
+
+  ingredients = data.ingredients;
+  addedRecipes = data.recipes;
+  saveIngredients();
+  saveAddedRecipes();
+  stopEditing(); // in case the form was half-way through editing an old recipe
+  showIngredients();
+  showRecipes();
+  showBackupMessage("Imported " + countOf(ingredients.length, "ingredient") + " and " +
+    countOf(addedRecipes.length, "recipe") + ".");
+});
+
 // ---------- Start-up: draw everything once when the page opens ----------
 
 showIngredients();

@@ -57,15 +57,21 @@ A recipe has: name, ingredients (each can be optional), steps, and optional cook
 4. [x] Matching (staples, aliases, plurals, optional)
 5. [x] Substitutions table and swap suggestions
 6. [x] Grouping, sorting, swaps summary
-7. [ ] Export / Import buttons
+7. [x] Export / Import buttons
 8. [ ] Tidy up
 
 **Phase 2 (later):** import a recipe from a website link.
 
 ## Where we left off
 See the checklist above. Work happens on the `first-version` branch.
-Next: step 7 (Export / Import buttons). The user has started reviewing
-`substitutions.js` (they comment out swaps they don't want with `//`).
+Next: step 8 (tidy up). The user reviews `substitutions.js` and `aliases.js` themself
+(commenting out swaps they don't want with `//`) and commits those edits on their own.
+
+**Export / Import:** the file is `pantry-data.json`:
+`{ app: "pantry-helper", version: 1, exportedAt, ingredients: [...], recipes: [...] }`.
+`recipes` holds only added/edited recipes; the starters stay in recipes.js. Import checks
+`app` and the two lists, asks for confirmation, then **replaces** (doesn't merge) the
+browser's data.
 Starter recipes are written by Claude, not copied from websites.
 
 **Groups:** `recipeGroup()` sorts each recipe into ready / swaps / almost / more.

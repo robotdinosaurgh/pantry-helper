@@ -291,6 +291,34 @@ button {
   padding: 0.3rem 0.8rem;
 }
 
+/* ---------- Backup buttons ---------- */
+
+.backup-buttons {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+#export-button {
+  padding: 0.5rem 1rem;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 6px;
+}
+
+#import-button {
+  padding: 0.5rem 1rem;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+}
+
+#backup-message {
+  margin-bottom: 0;
+}
+
 /* ---------- Add-a-recipe form ---------- */
 
 #add-recipe summary {

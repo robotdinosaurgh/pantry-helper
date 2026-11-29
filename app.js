@@ -184,31 +184,39 @@ const recipeForm = document.getElementById("add-recipe-form");
 // While editing, it remembers which recipe: { recipe: ..., isAdded: true/false }
 let editing = null;
 
-function startEditing(recipe, isAdded) {
-  editing = { recipe: recipe, isAdded: isAdded };
-
-  // Fill every box with the recipe's current contents.
+// Fill every box in the form with a recipe's contents.
+// Used for editing, and for checking an imported recipe before saving it.
+function fillRecipeForm(recipe) {
   const fields = recipeForm.elements;
   fields["name"].value = recipe.name;
   fields["time"].value = recipe.time || "";
   fields["ingredients"].value = recipe.ingredients.map(ingredientToLine).join("\n");
   fields["steps"].value = recipe.steps.join("\n");
   fields["notes"].value = recipe.notes || "";
+}
 
-  // Change the labels so it's clear we're editing, not adding.
-  document.getElementById("recipe-form-title").textContent = "Edit: " + recipe.name;
-  document.getElementById("save-recipe-button").textContent = "Save changes";
-  document.getElementById("cancel-edit-button").hidden = false;
-
-  // Open the form and scroll down to it.
+// Open the form and scroll down to it.
+function showRecipeForm() {
   const box = document.getElementById("recipe-form-box");
   box.open = true;
   box.scrollIntoView({ behavior: "smooth" });
 }
 
+function startEditing(recipe, isAdded) {
+  editing = { recipe: recipe, isAdded: isAdded };
+  fillRecipeForm(recipe);
+
+  // Change the labels so it's clear we're editing, not adding.
+  document.getElementById("recipe-form-title").textContent = "Edit: " + recipe.name;
+  document.getElementById("save-recipe-button").textContent = "Save changes";
+  document.getElementById("cancel-edit-button").hidden = false;
+  showRecipeForm();
+}
+
 function stopEditing() {
   editing = null;
   recipeForm.reset(); // empty every box
+  document.getElementById("import-message").hidden = true;
   document.getElementById("recipe-form-title").textContent = "Add a recipe";
   document.getElementById("save-recipe-button").textContent = "Save recipe";
   document.getElementById("cancel-edit-button").hidden = true;
@@ -334,7 +342,7 @@ function makeRecipeCard(recipe, isAdded, result, group) {
   for (const step of recipe.steps) stepList.appendChild(makeElement("li", step));
   card.appendChild(stepList);
 
-  if (recipe.notes) card.appendChild(makeElement("p", "Notes: " + recipe.notes, "hint"));
+  if (recipe.notes) card.appendChild(makeElement("p", "Notes: " + recipe.notes, "hint recipe-notes"));
 
   // Buttons at the bottom of the card.
   const buttons = makeElement("div", "", "card-buttons");

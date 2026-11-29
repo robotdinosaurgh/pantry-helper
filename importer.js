@@ -1,5 +1,7 @@
 // Pantry Helper: importing recipes (phase 2).
 //   Part 1: reading one ingredient line, like "1 (15 oz) can chickpeas, drained"
+//   Part 2: turning imported text into a recipe, and putting it in the form to check
+//   Part 3: "Paste a recipe": sorting one big pasted block into name, ingredients, steps
 //
 // Reading recipes written by other people is never perfect, so everything
 // imported goes into the recipe form first, for you to check before saving.
@@ -134,3 +136,144 @@ function readIngredientLine(rawLine) {
   const amount = [...amountWords, ...sizes].join(" ").trim();
   return { item: item, amount: amount, optional: optional, note: note };
 }
+
+// =====================================================================
+// Part 2: from imported text to a recipe in the form
+// =====================================================================
+
+// Build a recipe from imported pieces:
+//   { name, time, ingredientLines: [...], stepLines: [...], notes: [...], source }
+// Prep notes ("drained", "diced") are collected into the recipe's notes,
+// so nothing useful is lost.
+function buildImportedRecipe(pieces) {
+  const ingredients = [];
+  const prepNotes = [];
+
+  for (const line of pieces.ingredientLines) {
+    const read = readIngredientLine(line);
+    if (plainName(read.item) === "") continue; // nothing usable on this line
+
+    const ingredient = { item: read.item };
+    if (read.amount) ingredient.amount = read.amount;
+    if (read.optional) ingredient.optional = true;
+    ingredients.push(ingredient);
+
+    // "to taste" and "for garnish" are already covered by the optional label.
+    const note = read.note.replace(/^(to taste|for garnish|for serving|to serve|optional)$/i, "");
+    if (note) prepNotes.push(read.item + " – " + note);
+  }
+
+  const notes = [...(pieces.notes || [])];
+  if (prepNotes.length > 0) notes.push("Prep: " + prepNotes.join("; "));
+  if (pieces.source) notes.push("From: " + pieces.source);
+
+  return {
+    name: (pieces.name || "").trim() || "Imported recipe",
+    time: (pieces.time || "").trim(),
+    ingredients: ingredients,
+    steps: pieces.stepLines.map(step => step.trim()).filter(step => step !== ""),
+    notes: notes.join("\n"),
+  };
+}
+
+// Put an imported recipe into the "Add a recipe" form so you can check it.
+// Nothing is saved until you click "Save recipe".
+function reviewImportedRecipe(recipe) {
+  stopEditing(); // start from a clean form in "add" mode
+  fillRecipeForm(recipe);
+
+  const message = document.getElementById("import-message");
+  message.textContent = "Check this recipe before saving: " + countOf(recipe.ingredients.length, "ingredient") +
+    " and " + countOf(recipe.steps.length, "step") + " found. Each ingredient line is " +
+    "\"name, amount\". Fix anything that looks off, then click Save recipe.";
+  message.hidden = false;
+  showRecipeForm();
+}
+
+// =====================================================================
+// Part 3: "Paste a recipe"
+// =====================================================================
+
+// Headings that start the ingredients or the steps.
+const INGREDIENT_HEADING = /^ingredients?\b[\s:]*$/i;
+const STEP_HEADING = /^(instructions?|directions?|method|steps?|preparation|how to make( it)?)\b[\s:]*$/i;
+
+// Leftover website buttons that get copied along with recipes.
+const JUNK_LINE = /^(print( recipe)?|pin( recipe)?|save( recipe)?|rate( this)?( recipe)?|share|jump to recipe|cook mode|prevent your screen from going dark|notes?:?|nutrition.*|▢)$/i;
+
+// Does this line look like an ingredient? Starts with a number or fraction,
+// or is short and isn't a sentence.
+function looksLikeIngredient(line) {
+  const text = line.replace(/^[\s\-–•*▢□☐]+/, "");
+  if (/^[\d½⅓⅔¼¾⅛]/.test(text) && !/^\d+[.)]\s/.test(text)) return true;
+  return text.length <= 50 && !/[.!]$/.test(text);
+}
+
+// Does this line look like a cooking step? Numbered ("1. Heat the oil"),
+// long, or a full sentence.
+function looksLikeStep(line) {
+  if (/^(step\s*)?\d+\s*[.):]\s+\S/i.test(line)) return true;
+  if (line.length > 70) return true;
+  return /[.!]$/.test(line) && line.split(" ").length >= 6;
+}
+
+// Sort one big pasted block into a recipe.
+function sortPastedRecipe(text) {
+  const pieces = { name: "", time: "", ingredientLines: [], stepLines: [], notes: [] };
+  let section = "start"; // "start", "ingredients" or "steps"
+
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(line => line !== "");
+
+  for (const line of lines) {
+    if (JUNK_LINE.test(line)) continue;
+    if (INGREDIENT_HEADING.test(line)) { section = "ingredients"; continue; }
+    if (STEP_HEADING.test(line)) { section = "steps"; continue; }
+    if (/^step\s*\d+:?$/i.test(line)) continue; // "Step 1" on a line of its own
+
+    // "Total Time: 45 minutes" -> the recipe's time. Total time wins over prep or cook time.
+    const timeMatch = line.match(/^(total time|cook time|prep time|time|ready in)\s*[:\-]?\s*(.+)$/i);
+    if (timeMatch && section !== "steps") {
+      if (!pieces.time || /total/i.test(timeMatch[1])) pieces.time = timeMatch[2];
+      continue;
+    }
+    // "Serves 4" -> keep as a note.
+    if (/^(serves|servings|yield|makes)\b/i.test(line) && section !== "steps") {
+      pieces.notes.push(line);
+      continue;
+    }
+
+    if (section === "start") {
+      // The first line that isn't an ingredient or a step is the recipe's name.
+      if (!pieces.name && !/^[\d½⅓⅔¼¾⅛]/.test(line) && !looksLikeStep(line)) {
+        pieces.name = line;
+        continue;
+      }
+      section = looksLikeStep(line) ? "steps" : "ingredients";
+    }
+
+    if (section === "ingredients") {
+      if (looksLikeStep(line)) {
+        section = "steps"; // no "Instructions" heading, but this is clearly a step
+      } else {
+        if (/:$/.test(line) && line.length < 40) continue; // sub-heading like "For the sauce:"
+        pieces.ingredientLines.push(line);
+        continue;
+      }
+    }
+
+    // A step: drop numbering like "1." or "Step 2:" from the front.
+    pieces.stepLines.push(line.replace(/^(step\s*)?\d+\s*[.):\-]?\s+(?=\D)/i, ""));
+  }
+
+  return buildImportedRecipe(pieces);
+}
+
+document.getElementById("paste-button").addEventListener("click", () => {
+  const box = document.getElementById("paste-recipe");
+  if (box.value.trim() === "") {
+    box.focus();
+    return;
+  }
+  reviewImportedRecipe(sortPastedRecipe(box.value));
+  box.value = "";
+});

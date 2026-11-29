@@ -35,6 +35,16 @@
     <section id="add-recipe">
       <details id="recipe-form-box">
         <summary><h2 id="recipe-form-title">Add a recipe</h2></summary>
+
+        <div id="paste-box">
+          <label for="paste-recipe">Paste a whole recipe (optional)</label>
+          <textarea id="paste-recipe" rows="5"
+            placeholder="Copy a recipe from a website or message (name, ingredients, steps) and paste it here."></textarea>
+          <button type="button" id="paste-button" class="secondary">Sort it into the form ↓</button>
+        </div>
+
+        <p id="import-message" class="import-message" hidden></p>
+
         <form id="add-recipe-form">
           <label>Recipe name
             <input name="name" type="text" required placeholder="e.g. Mushroom Stroganoff">

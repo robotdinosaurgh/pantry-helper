@@ -343,6 +343,51 @@ button {
   margin-top: 1rem;
 }
 
+/* ---------- Paste a recipe ---------- */
+
+#paste-box {
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  background: var(--bg);
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+#paste-box label {
+  display: block;
+  font-weight: 600;
+}
+
+#paste-recipe {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0.4rem 0 0.6rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+#paste-button {
+  padding: 0.4rem 0.9rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+/* Keep line breaks in recipe notes. */
+.recipe-notes {
+  white-space: pre-line;
+}
+
+.import-message {
+  background: #e6eef7;
+  color: #2f5f8a;
+  border-radius: 8px;
+  padding: 0.6rem 0.9rem;
+}
+
 #add-recipe-form label {
   display: block;
   font-weight: 600;

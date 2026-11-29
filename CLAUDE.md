@@ -55,7 +55,7 @@ A recipe has: name, ingredients (each can be optional), steps, and optional cook
 3. [x] Show recipes and add recipes with a form
    - [x] Edit button on every recipe card (added between steps 3 and 4)
 4. [x] Matching (staples, aliases, plurals, optional)
-5. [ ] Substitutions table and swap suggestions
+5. [x] Substitutions table and swap suggestions
 6. [ ] Grouping, sorting, swaps summary
 7. [ ] Export / Import buttons
 8. [ ] Tidy up
@@ -64,8 +64,15 @@ A recipe has: name, ingredients (each can be optional), steps, and optional cook
 
 ## Where we left off
 See the checklist above. Work happens on the `first-version` branch.
-Next: step 5 (substitutions table and swap suggestions). Starter recipes are written by
-Claude, not copied from websites.
+Next: step 6 (grouping into Ready / Makeable with swaps / Almost, plus the swaps summary
+at the top of each card). The "missing N" badge still counts ingredients that have an
+owned swap; step 6 replaces it. `substitutions.js` is a first draft waiting for the
+user's review. Starter recipes are written by Claude, not copied from websites.
+
+**Swaps:** `findSwap()` tries each swap in order and returns the first one the user fully
+owns (kind "owned"). Otherwise it returns the first swap listed (kind "buy"), or kind
+"none" if there's no table entry. A swap's `use` can be a string or a list (all needed).
+Missing optional ingredients only show owned swaps.
 The add-recipe form takes ingredient lines as "name, amount", with "(optional)" anywhere on the line.
 
 **Editing:** editing an added recipe updates it in place. Editing a starter recipe saves

@@ -228,6 +228,26 @@ function makeElement(tag, text, className) {
   return element;
 }
 
+// The small line under a missing ingredient that suggests a swap.
+// Gives back nothing (undefined) when there's nothing worth showing.
+function makeSwapLine(ingredient, found) {
+  if (!found) return; // you have this ingredient, so no swap needed
+
+  if (found.kind === "owned") {
+    return makeElement("div", "↳ Swap: use " + swapText(found.swap) + " (" + found.swap.how + ")", "swap swap-owned");
+  }
+
+  // For optional ingredients, only mention swaps you already have: no shopping for garnishes.
+  if (ingredient.optional) return;
+
+  if (found.kind === "buy") {
+    return makeElement("div",
+      "↳ You could pick up " + ingredient.item + ", or " + swapText(found.swap) + " (" + found.swap.how + ")",
+      "swap swap-buy");
+  }
+  return makeElement("div", "↳ You could pick up " + ingredient.item + " (no common swap)", "swap swap-buy");
+}
+
 // Build one recipe "card". It uses <details>, which the browser opens and
 // closes for us when you click the title.
 function makeRecipeCard(recipe, isAdded, owned) {
@@ -259,6 +279,10 @@ function makeRecipeCard(recipe, isAdded, owned) {
     line.className = youHaveIt ? "have" : ingredient.optional ? "skip" : "missing";
     line.prepend(makeElement("span", youHaveIt ? "✓ " : "✗ ", "mark"));
     if (ingredient.optional) line.appendChild(makeElement("span", "optional", "tag"));
+
+    const swapLine = makeSwapLine(ingredient, result.swaps.get(ingredient));
+    if (swapLine) line.appendChild(swapLine);
+
     ingredientList.appendChild(line);
   }
   card.appendChild(ingredientList);
@@ -380,15 +404,59 @@ function ownedNames() {
   return new Set([...ingredients, ...STAPLES].map(matchName));
 }
 
-// Check one recipe. Returns which ingredients you have, and which required ones are missing.
+// Check one recipe. Returns:
+//   have    - ingredients you have
+//   missing - required ingredients you don't have (optional ones never count)
+//   swaps   - for each ingredient you don't have, the swap suggestion (see findSwap)
 function checkRecipe(recipe, owned) {
   const have = [];
-  const missing = []; // only required ingredients; optional ones never count
+  const missing = [];
+  const swaps = new Map(); // a Map pairs each ingredient with its swap
   for (const ingredient of recipe.ingredients) {
-    if (owned.has(matchName(ingredient.item))) have.push(ingredient);
-    else if (!ingredient.optional) missing.push(ingredient);
+    if (owned.has(matchName(ingredient.item))) {
+      have.push(ingredient);
+    } else {
+      if (!ingredient.optional) missing.push(ingredient);
+      swaps.set(ingredient, findSwap(ingredient.item, owned));
+    }
   }
-  return { have: have, missing: missing };
+  return { have: have, missing: missing, swaps: swaps };
+}
+
+// =====================================================================
+// Part 4: substitutions (the table lives in substitutions.js)
+// =====================================================================
+
+// Build a lookup table so "Limes", "lime" and "key lime" all find the "lime" entry.
+const swapLookup = {};
+for (const name in SUBSTITUTIONS) {
+  swapLookup[matchName(name)] = SUBSTITUTIONS[name];
+}
+
+// A swap's "use" can be one name or a list of names. Always give back a list.
+function swapNeeds(swap) {
+  return Array.isArray(swap.use) ? swap.use : [swap.use];
+}
+
+// Find the best swap for a missing ingredient. Gives back one of:
+//   { kind: "owned", swap: ... }  - a swap you have everything for (best!)
+//   { kind: "buy",   swap: ... }  - nothing you own works; the first swap listed
+//   { kind: "none" }              - the table has no swaps for this ingredient
+function findSwap(itemName, owned) {
+  const options = swapLookup[matchName(itemName)] || [];
+
+  for (const swap of options) {
+    const haveAll = swapNeeds(swap).every(name => owned.has(matchName(name)));
+    if (haveAll) return { kind: "owned", swap: swap };
+  }
+
+  if (options.length > 0) return { kind: "buy", swap: options[0] };
+  return { kind: "none" };
+}
+
+// Turn a swap's "use" into readable text: ["paprika", "cumin"] -> "paprika + cumin"
+function swapText(swap) {
+  return swapNeeds(swap).join(" + ");
 }
 
 // ---------- Start-up: draw everything once when the page opens ----------

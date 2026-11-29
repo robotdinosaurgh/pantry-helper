@@ -9,7 +9,7 @@
 const ALIASES = {
   "green onion": ["scallion", "spring onion"],
   "chickpea": ["garbanzo bean", "garbanzo"],
-  "cilantro": ["coriander leaf", "fresh coriander"],
+  "cilantro": ["coriander leaf", "coriander leaves"],
   "bell pepper": ["capsicum", "red pepper", "green pepper", "yellow pepper", "sweet pepper"],
   "eggplant": ["aubergine"],
   "zucchini": ["courgette"],

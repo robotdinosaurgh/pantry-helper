@@ -192,6 +192,20 @@ button {
   color: var(--muted);
 }
 
+/* Swap suggestion under a missing ingredient. */
+.swap {
+  font-size: 0.88rem;
+  margin: 0.1rem 0 0.3rem 1.3rem;
+}
+
+.swap-owned {
+  color: var(--accent);
+}
+
+.swap-buy {
+  color: #a35a1c;
+}
+
 .recipe ul.ingredients {
   list-style: none;
   padding-left: 0.2rem;

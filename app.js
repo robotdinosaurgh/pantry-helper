@@ -1,5 +1,28 @@
 // Pantry Helper: the page's logic.
-// Part 1: the ingredient list. Part 2: recipes.
+//   Part 1: the ingredient list         Part 4: substitutions
+//   Part 2: recipes (show, add, edit)   Part 5: Export and Import
+//   Part 3: matching names
+
+// ---------- First, check the data files loaded ----------
+
+// If one of the data files has a typo (like a missing comma), the browser skips
+// the whole file. Instead of a blank page, say which file has the problem.
+const brokenFiles = [];
+if (typeof ALIASES === "undefined" || typeof IGNORE_WORDS === "undefined" || typeof STAPLES === "undefined") {
+  brokenFiles.push("aliases.js");
+}
+if (typeof SUBSTITUTIONS === "undefined") brokenFiles.push("substitutions.js");
+if (typeof STARTER_RECIPES === "undefined") brokenFiles.push("recipes.js");
+
+if (brokenFiles.length > 0) {
+  const banner = document.createElement("div");
+  banner.className = "error-banner";
+  banner.textContent = "There's a mistake in " + brokenFiles.join(" and ") +
+    " (often a missing comma or quote). Press F12 and open the Console tab to see which line. " +
+    "Or run \"git restore " + brokenFiles.join(" ") + "\" to undo your changes.";
+  document.querySelector("main").prepend(banner);
+  throw new Error("Data file problem: " + brokenFiles.join(", ")); // stop here
+}
 
 // ---------- Saving and loading ----------
 
@@ -7,9 +30,19 @@
 // It stores text, so we turn our list into text (JSON) to save it.
 const STORAGE_KEY = "pantryHelper.ingredients";
 
+// Read a saved list. If what's saved is damaged, start with an empty list
+// rather than breaking the page.
+function loadSavedList(key) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    return Array.isArray(saved) ? saved : [];
+  } catch (error) {
+    return [];
+  }
+}
+
 function loadIngredients() {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  return saved ? JSON.parse(saved) : [];
+  return loadSavedList(STORAGE_KEY).filter(name => typeof name === "string" && plainName(name) !== "");
 }
 
 function saveIngredients() {
@@ -26,7 +59,7 @@ function addIngredients(text) {
   const names = text
     .split(",")
     .map(name => name.trim().toLowerCase())
-    .filter(name => name !== "");
+    .filter(name => plainName(name) !== ""); // skip blanks and things like "-" or "!!"
 
   for (const name of names) {
     if (!ingredients.includes(name)) {
@@ -89,8 +122,19 @@ document.getElementById("add-ingredient-form").addEventListener("submit", event 
 const RECIPES_KEY = "pantryHelper.recipes";
 
 function loadAddedRecipes() {
-  const saved = localStorage.getItem(RECIPES_KEY);
-  return saved ? JSON.parse(saved) : [];
+  return loadSavedList(RECIPES_KEY).filter(isValidRecipe);
+}
+
+// Does this look like a recipe the page can show? Used when loading saved
+// recipes and when importing a file, so one bad recipe can't break the page.
+function isValidRecipe(recipe) {
+  return recipe !== null && typeof recipe === "object" &&
+    typeof recipe.name === "string" && recipe.name.trim() !== "" &&
+    Array.isArray(recipe.steps) && recipe.steps.every(step => typeof step === "string") &&
+    Array.isArray(recipe.ingredients) &&
+    recipe.ingredients.every(ingredient =>
+      ingredient !== null && typeof ingredient === "object" &&
+      typeof ingredient.item === "string" && plainName(ingredient.item) !== "");
 }
 
 function saveAddedRecipes() {
@@ -183,7 +227,9 @@ recipeForm.addEventListener("submit", event => {
   const recipe = {
     name: fields["name"].value.trim(),
     time: fields["time"].value.trim(),
-    ingredients: toLines(fields["ingredients"].value).map(parseIngredientLine),
+    ingredients: toLines(fields["ingredients"].value)
+      .map(parseIngredientLine)
+      .filter(ingredient => plainName(ingredient.item) !== ""), // skip lines with no name
     steps: toLines(fields["steps"].value),
     notes: fields["notes"].value.trim(),
   };
@@ -401,7 +447,10 @@ function showRecipes() {
     else all.push({ recipe: starter, isAdded: false });
   }
   for (const recipe of addedRecipes) {
-    if (!recipe.replaces) all.push({ recipe: recipe, isAdded: true });
+    // Show it on its own unless it's "your version" of a starter that's already shown above.
+    // (If that starter was renamed or removed from recipes.js, your version still shows here.)
+    const replacesAStarter = STARTER_RECIPES.some(starter => starter.name === recipe.replaces);
+    if (!replacesAStarter) all.push({ recipe: recipe, isAdded: true });
   }
 
   // Check each recipe once and note which group it belongs in.
@@ -468,6 +517,8 @@ function plainName(name) {
     .replace(/[^a-z0-9 ]/g, " ") // anything that isn't a letter, number or space
     .split(" ")
     .filter(word => word !== "");
+
+  if (words.length === 0) return ""; // nothing usable, e.g. "-" or "!!"
 
   const kept = words.filter(word => !IGNORE_WORDS.includes(word));
   if (kept.length > 0) words = kept; // don't throw away every word
@@ -633,8 +684,18 @@ document.getElementById("import-file").addEventListener("change", async event =>
   }
 
   // Check it looks like our file before replacing anything.
-  if (data.app !== "pantry-helper" || !Array.isArray(data.ingredients) || !Array.isArray(data.recipes)) {
+  if (data === null || data.app !== "pantry-helper" ||
+      !Array.isArray(data.ingredients) || !Array.isArray(data.recipes)) {
     showBackupMessage("That file doesn't look like a Pantry Helper export, so nothing was changed.");
+    return;
+  }
+
+  // Check every item inside too, so a damaged file can't break the page.
+  const badIngredient = data.ingredients.some(name => typeof name !== "string");
+  const badRecipe = data.recipes.find(recipe => !isValidRecipe(recipe));
+  if (badIngredient || badRecipe) {
+    const which = badRecipe && typeof badRecipe.name === "string" ? " (problem in \"" + badRecipe.name + "\")" : "";
+    showBackupMessage("Part of that file is damaged" + which + ", so nothing was changed.");
     return;
   }
 

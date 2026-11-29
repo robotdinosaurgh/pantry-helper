@@ -62,7 +62,7 @@ const SUBSTITUTIONS = {
   "maple syrup": [
     { use: "agave", how: "same amount" },
     { use: "brown sugar", how: "same amount plus a splash of water" },
-    { use: "sugar", how: "same amount dissolved in a splash of warm water" },
+  //   { use: "sugar", how: "same amount dissolved in a splash of warm water" },
   ],
   "agave": [
     { use: "maple syrup", how: "same amount" },

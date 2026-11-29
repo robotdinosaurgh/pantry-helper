@@ -5,8 +5,9 @@ ingredients you already have.
 
 ## Using it
 
-1. **Open it:** double-click `index.html`. It opens in your browser and needs no internet,
-   account or install.
+1. **Open it:** go to **https://robotdinosaurgh.github.io/pantry-helper/** on any phone or
+   computer, or double-click `index.html` in this folder. No account or install needed.
+   On a phone, use your browser's "Add to Home Screen" to get an app-like icon.
 2. **Add what you have:** type ingredients in "What we have", separated by commas.
    Oil, water, salt, flour and sugar are always counted, so you don't need to add them.
 3. **See what you can cook:** recipes are sorted into

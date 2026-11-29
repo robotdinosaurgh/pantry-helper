@@ -70,8 +70,16 @@ A recipe has: name, ingredients (each can be optional), steps, and optional cook
 
 ## Where we left off
 See the checklist above. Work happens on the `first-version` branch.
-**Phase 1 is complete** on the `first-version` branch. Next: merge it into `main` (if not done
-yet), then phase 2: importing a recipe from a website link. The user reviews `substitutions.js` and `aliases.js` themself
+**Phase 1 is complete.** Work happens on `main` (`first-version` is the old phase-1 branch).
+Next: phase 2, importing a recipe from a website link.
+
+**On GitHub:** https://github.com/robotdinosaurgh/pantry-helper (public). The live site
+(GitHub Pages, from `main`, root folder) is https://robotdinosaurgh.github.io/pantry-helper/.
+To update the site: commit, then `git push`. It takes a minute or two to update.
+- Commits use the GitHub stand-in email (set in this repo's git config). History was
+  rewritten before the first push so the personal email and `pantry-data.json` appear
+  nowhere in it. Local-only tags `backup-before-private` and `backup-before-email` hold
+  the old history. Never push them. The user reviews `substitutions.js` and `aliases.js` themself
 (commenting out swaps they don't want with `//`) and commits those edits on their own.
 
 **Export / Import:** the file is `pantry-data.json`:

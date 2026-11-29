@@ -170,6 +170,63 @@ button {
   color: var(--accent);
 }
 
+.badge-swaps {
+  background: #e6eef7;
+  color: #2f5f8a;
+}
+
+/* ---------- Recipe groups ---------- */
+
+.group-title {
+  margin: 1.4rem 0 0;
+  font-size: 1.05rem;
+}
+
+.group-title + .hint {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+}
+
+.group-ready  { color: var(--accent); }
+.group-swaps  { color: #2f5f8a; }
+.group-almost { color: #a35a1c; }
+
+.more-recipes {
+  margin-top: 1.4rem;
+  color: var(--muted);
+}
+
+.more-recipes > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.more-recipes .recipe {
+  color: var(--text);
+}
+
+/* "Before you start" box at the top of an open recipe. */
+.before-you-start {
+  background: #fff8ec;
+  border: 1px solid #f0dcb8;
+  border-radius: 8px;
+  padding: 0.5rem 0.9rem;
+  margin-top: 0.8rem;
+}
+
+.before-you-start h3 {
+  margin-top: 0.2rem;
+}
+
+.before-you-start ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+.before-you-start li {
+  margin: 0.2rem 0;
+}
+
 .badge-missing {
   background: #fbeee2;
   color: #a35a1c;

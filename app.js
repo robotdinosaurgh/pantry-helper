@@ -250,24 +250,20 @@ function makeSwapLine(ingredient, found) {
 
 // Build one recipe "card". It uses <details>, which the browser opens and
 // closes for us when you click the title.
-function makeRecipeCard(recipe, isAdded, owned) {
+function makeRecipeCard(recipe, isAdded, result, group) {
   const card = makeElement("details", "", "recipe");
   card.dataset.name = recipe.name; // lets showRecipes remember which cards were open
-  const result = checkRecipe(recipe, owned);
 
   const title = makeElement("summary");
   title.appendChild(makeElement("span", recipe.name, "recipe-name"));
   if (recipe.time) title.appendChild(makeElement("span", recipe.time, "recipe-time"));
   if (recipe.replaces) title.appendChild(makeElement("span", "your version", "tag"));
   else if (isAdded) title.appendChild(makeElement("span", "added by you", "tag"));
-
-  // Badge on the right: either "have everything" or how many are missing.
-  if (result.missing.length === 0) {
-    title.appendChild(makeElement("span", "✓ have everything", "badge badge-ready"));
-  } else {
-    title.appendChild(makeElement("span", "missing " + result.missing.length, "badge badge-missing"));
-  }
+  title.appendChild(makeBadge(result, group));
   card.appendChild(title);
+
+  const beforeYouStart = makeBeforeYouStart(recipe, result);
+  if (beforeYouStart) card.appendChild(beforeYouStart);
 
   card.appendChild(makeElement("h3", "Ingredients"));
   const ingredientList = makeElement("ul", "", "ingredients");
@@ -319,6 +315,77 @@ function makeRecipeCard(recipe, isAdded, owned) {
   return card;
 }
 
+// The badge on the right of each recipe title.
+function makeBadge(result, group) {
+  const count = result.missing.length;
+  if (group === "ready") return makeElement("span", "✓ ready", "badge badge-ready");
+  if (group === "swaps") {
+    return makeElement("span", count === 1 ? "1 swap" : count + " swaps", "badge badge-swaps");
+  }
+  if (group === "almost") {
+    const toBuy = countToBuy(result);
+    return makeElement("span", "buy " + toBuy, "badge badge-missing");
+  }
+  return makeElement("span", "missing " + count, "badge badge-missing");
+}
+
+// The "Before you start" box at the top of a card: every change you'll need
+// to make, in one place. Gives back nothing if there are no changes.
+function makeBeforeYouStart(recipe, result) {
+  const notes = [];
+
+  for (const ingredient of recipe.ingredients) {
+    const found = result.swaps.get(ingredient);
+    if (!found) continue; // you have it: nothing to do
+
+    if (found.kind === "owned") {
+      const prefix = ingredient.optional ? "Optional: use " : "Use ";
+      notes.push({
+        text: prefix + swapText(found.swap) + " instead of " + ingredient.item + " (" + found.swap.how + ")",
+        kind: "owned",
+      });
+    } else if (!ingredient.optional) {
+      const orSwap = found.kind === "buy" ? ", or " + swapText(found.swap) + " to use instead" : "";
+      notes.push({ text: "Pick up " + ingredient.item + orSwap, kind: "buy" });
+    }
+  }
+
+  if (notes.length === 0) return;
+
+  const box = makeElement("div", "", "before-you-start");
+  box.appendChild(makeElement("h3", "Before you start"));
+  const list = makeElement("ul");
+  for (const note of notes) {
+    list.appendChild(makeElement("li", (note.kind === "owned" ? "🔄 " : "🛒 ") + note.text));
+  }
+  box.appendChild(list);
+  return box;
+}
+
+// How many missing ingredients have no swap you own (so they need shopping).
+function countToBuy(result) {
+  return result.missing.filter(ingredient => result.swaps.get(ingredient).kind !== "owned").length;
+}
+
+// Which group a recipe belongs in, following the rules in CLAUDE.md:
+//   "ready"  - nothing missing
+//   "swaps"  - 1 or 2 missing, and you own a swap for each
+//   "almost" - 1 or 2 missing, and at least one needs shopping
+//   "more"   - 3 or more missing
+function recipeGroup(result) {
+  const count = result.missing.length;
+  if (count === 0) return "ready";
+  if (count > 2) return "more";
+  return countToBuy(result) === 0 ? "swaps" : "almost";
+}
+
+// The groups, in the order they appear on the page.
+const GROUPS = [
+  { key: "ready",  title: "Ready to cook",                 hint: "You have everything." },
+  { key: "swaps",  title: "Makeable with swaps",           hint: "Missing one or two things, but you have a swap for each." },
+  { key: "almost", title: "Almost: one quick shopping trip", hint: "Missing one or two things. Pick them up and you're set." },
+];
+
 function showRecipes() {
   const list = document.getElementById("recipe-list");
 
@@ -326,25 +393,64 @@ function showRecipes() {
   const openNames = [...list.querySelectorAll("details[open]")].map(card => card.dataset.name);
   list.innerHTML = "";
 
-  const owned = ownedNames(); // work this out once, then check every recipe against it
-  const cards = [];
-
-  // Starter recipes, unless you've saved your own version of one;
-  // then your version shows in its place.
+  // Gather every recipe: starter recipes (or your version of one), then the ones you added.
+  const all = [];
   for (const starter of STARTER_RECIPES) {
     const yourVersion = addedRecipes.find(recipe => recipe.replaces === starter.name);
-    if (yourVersion) cards.push(makeRecipeCard(yourVersion, true, owned));
-    else cards.push(makeRecipeCard(starter, false, owned));
+    if (yourVersion) all.push({ recipe: yourVersion, isAdded: true });
+    else all.push({ recipe: starter, isAdded: false });
   }
-
-  // Then the recipes you added from scratch.
   for (const recipe of addedRecipes) {
-    if (!recipe.replaces) cards.push(makeRecipeCard(recipe, true, owned));
+    if (!recipe.replaces) all.push({ recipe: recipe, isAdded: true });
   }
 
-  for (const card of cards) {
-    if (openNames.includes(card.dataset.name)) card.open = true;
-    list.appendChild(card);
+  // Check each recipe once and note which group it belongs in.
+  const owned = ownedNames();
+  for (const entry of all) {
+    entry.result = checkRecipe(entry.recipe, owned);
+    entry.group = recipeGroup(entry.result);
+  }
+
+  // Within a group: fewest missing first, then fewest to buy, then A to Z.
+  all.sort((a, b) =>
+    a.result.missing.length - b.result.missing.length ||
+    countToBuy(a.result) - countToBuy(b.result) ||
+    a.recipe.name.localeCompare(b.recipe.name));
+
+  function addCards(entries, parent) {
+    for (const entry of entries) {
+      const card = makeRecipeCard(entry.recipe, entry.isAdded, entry.result, entry.group);
+      if (openNames.includes(card.dataset.name)) card.open = true;
+      parent.appendChild(card);
+    }
+  }
+
+  let shownCount = 0;
+  for (const group of GROUPS) {
+    const entries = all.filter(entry => entry.group === group.key);
+    if (entries.length === 0) continue; // skip empty groups
+
+    const heading = makeElement("h3", group.title + " (" + entries.length + ")", "group-title group-" + group.key);
+    list.appendChild(heading);
+    list.appendChild(makeElement("p", group.hint, "hint"));
+    addCards(entries, list);
+    shownCount += entries.length;
+  }
+
+  if (shownCount === 0) {
+    list.appendChild(makeElement("p", "Nothing is close yet. Add more ingredients above!", "hint"));
+  }
+
+  // Recipes missing 3 or more are tucked away in a closed box at the bottom,
+  // so they're out of the way but you can still open and edit them.
+  const more = all.filter(entry => entry.group === "more");
+  if (more.length > 0) {
+    const box = makeElement("details", "", "more-recipes");
+    box.dataset.name = "__more__";
+    if (openNames.includes("__more__")) box.open = true;
+    box.appendChild(makeElement("summary", "Need more shopping (" + more.length + ")"));
+    addCards(more, box);
+    list.appendChild(box);
   }
 }
 

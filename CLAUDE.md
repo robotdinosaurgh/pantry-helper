@@ -56,7 +56,7 @@ A recipe has: name, ingredients (each can be optional), steps, and optional cook
    - [x] Edit button on every recipe card (added between steps 3 and 4)
 4. [x] Matching (staples, aliases, plurals, optional)
 5. [x] Substitutions table and swap suggestions
-6. [ ] Grouping, sorting, swaps summary
+6. [x] Grouping, sorting, swaps summary
 7. [ ] Export / Import buttons
 8. [ ] Tidy up
 
@@ -64,10 +64,15 @@ A recipe has: name, ingredients (each can be optional), steps, and optional cook
 
 ## Where we left off
 See the checklist above. Work happens on the `first-version` branch.
-Next: step 6 (grouping into Ready / Makeable with swaps / Almost, plus the swaps summary
-at the top of each card). The "missing N" badge still counts ingredients that have an
-owned swap; step 6 replaces it. `substitutions.js` is a first draft waiting for the
-user's review. Starter recipes are written by Claude, not copied from websites.
+Next: step 7 (Export / Import buttons). The user has started reviewing
+`substitutions.js` (they comment out swaps they don't want with `//`).
+Starter recipes are written by Claude, not copied from websites.
+
+**Groups:** `recipeGroup()` sorts each recipe into ready / swaps / almost / more.
+"More" (3+ missing) recipes go in a closed "Need more shopping" box at the bottom, so
+they're out of the way but can still be opened and edited. Within a group: fewest missing,
+then fewest to buy, then A–Z. Each open card starts with a "Before you start" box
+(🔄 swaps to make, 🛒 things to buy).
 
 **Swaps:** `findSwap()` tries each swap in order and returns the first one the user fully
 owns (kind "owned"). Otherwise it returns the first swap listed (kind "buy"), or kind

@@ -56,6 +56,14 @@ If the page shows a red box saying a file has a mistake, it's usually a missing 
 or quote. Press **F12**, open **Console** to see the line, or undo your changes with
 `git restore <file name>`.
 
+## Publishing an update
+
+Commit your change, then run `git push`. The live site updates in a minute or two.
+If you changed `app.js`, `importer.js`, `style.css` or `index.html`, first bump the
+version number in `index.html`: search for `?v=` and change the number on every line
+(for example `?v=2` to `?v=3`). This makes browsers download fresh files instead of
+reusing old saved copies.
+
 ## The other files
 
 - `index.html`: the page's layout

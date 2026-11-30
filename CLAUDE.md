@@ -22,6 +22,15 @@ GitHub Pages, or by double-clicking `index.html`.
 **On GitHub:** https://github.com/robotdinosaurgh/pantry-helper (public). Live site
 (GitHub Pages, from `main`, root folder): https://robotdinosaurgh.github.io/pantry-helper/.
 To update the site: commit, then `git push`. It takes a minute or two to go live.
+- **Version number:** GitHub Pages lets browsers reuse saved files for 10 minutes, which
+  can mix old and new files after an update. `index.html` loads every file with `?v=N`.
+  **Bump N on every line (search "?v=") whenever app.js, importer.js, style.css or
+  index.html change.** Data-file-only edits don't strictly need it (old data is just
+  stale for a few minutes, not broken), but bumping doesn't hurt.
+- A small script in `index.html` shows a "refresh" message if any error happens; the
+  data-file typo banner in app.js replaces it when that's the cause.
+- **Before testing by temporarily breaking a file, run `git status` on it first. If the
+  user has uncommitted edits, don't touch it** (a `git restore` would wipe their work).
 - Commits use the GitHub stand-in email (set in this repo's git config). History was
   rewritten before the first push so the personal email and `pantry-data.json` appear
   nowhere in it. Local-only tags `backup-before-private` and `backup-before-email` hold

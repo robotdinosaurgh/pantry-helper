@@ -20,6 +20,8 @@ if (brokenFiles.length > 0) {
   banner.textContent = "There's a mistake in " + brokenFiles.join(" and ") +
     " (often a missing comma or quote). Press F12 and open the Console tab to see which line. " +
     "Or run \"git restore " + brokenFiles.join(" ") + "\" to undo your changes.";
+  // This more specific message replaces the general one from index.html.
+  document.querySelectorAll(".error-banner").forEach(old => old.remove());
   document.querySelector("main").prepend(banner);
   throw new Error("Data file problem: " + brokenFiles.join(", ")); // stop here
 }

@@ -4,7 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pantry Helper</title>
-  <link rel="stylesheet" href="style.css">
+  <!-- "?v=2" is the page's version number. Change it on every line (search for "?v=")
+       whenever you publish an update, so browsers download fresh files instead of
+       reusing old saved copies. -->
+  <link rel="stylesheet" href="style.css?v=2">
+
+  <!-- Safety net: if anything goes wrong while the page runs, say so instead of
+       half-working silently. Usually it means a browser mixed old and new files
+       right after an update, and refreshing fixes it. -->
+  <script>
+    window.addEventListener("error", function () {
+      if (document.querySelector(".error-banner")) return; // a message is already showing
+      var banner = document.createElement("div");
+      banner.className = "error-banner";
+      banner.textContent = "Something went wrong in Pantry Helper. If it was just updated, " +
+        "refresh the page (or close it and open it again in a few minutes).";
+      (document.querySelector("main") || document.body).prepend(banner);
+    });
+  </script>
 </head>
 <body>
   <header>
@@ -124,10 +141,10 @@
   </main>
 
   <!-- Order matters: the data files load first, then app.js uses them. -->
-  <script src="aliases.js"></script>
-  <script src="substitutions.js"></script>
-  <script src="recipes.js"></script>
-  <script src="app.js"></script>
-  <script src="importer.js"></script>
+  <script src="aliases.js?v=2"></script>
+  <script src="substitutions.js?v=2"></script>
+  <script src="recipes.js?v=2"></script>
+  <script src="app.js?v=2"></script>
+  <script src="importer.js?v=2"></script>
 </body>
 </html>

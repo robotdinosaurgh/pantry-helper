@@ -45,6 +45,7 @@ const IGNORE_WORDS = [
   // Common on recipe websites (added for importing):
   "unsweetened", "baby", "extra", "firm", "virgin", "low", "sodium", "reduced",
   "packed", "peeled", "grated", "toasted", "roasted", "cooked", "uncooked", "rinsed", "drained",
+  "melted",
 ];
 
 // Always counted as available, so you never have to list them.

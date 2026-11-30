@@ -1,3 +1,4 @@
 # Keep every text file with the same line endings (LF), on every computer.
 # This stops Git's "LF will be replaced by CRLF" warnings.
 * text=auto eol=lf
+*.ico binary

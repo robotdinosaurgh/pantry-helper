@@ -82,7 +82,9 @@ To update the site: commit, then `git push`. It takes a minute or two to go live
 | `aliases.js` | Same-name aliases, IGNORE_WORDS, and STAPLES |
 | `recipes.js` | Starter recipes written by Claude (not copied from websites) |
 | `README.md` | How to use the page (for people, not Claude) |
-| `.gitignore` | Keeps `pantry-data.json` out of Git |
+| `favicon.ico` | The user's icon: browser tab, bookmarks, and the Windows folder icon |
+| `desktop.ini` | Windows folder-icon settings (hidden, local only, ignored by Git) |
+| `.gitignore` | Keeps `pantry-data.json` and `desktop.ini` out of Git |
 | `.gitattributes` | LF line endings everywhere |
 
 A recipe has: name, ingredients (`{ item, amount?, optional? }`), steps, and optional

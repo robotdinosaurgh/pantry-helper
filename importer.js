@@ -153,8 +153,184 @@ function readIngredientLine(rawLine) {
 // Part 2: from imported text to a recipe in the form
 // =====================================================================
 
+// ---------- Splitting a paragraph into steps ----------
+
+// Short words with a full stop that don't end a sentence ("e.g. Granny Smith apples").
+const NOT_SENTENCE_ENDS = ["e.g", "i.e", "approx", "vs", "dr", "mr", "mrs", "ms", "st", "no"];
+
+// Website button text that sometimes gets stuck onto the end of the steps.
+const TRAILING_JUNK = /\s*(view |see )?nutrition( facts| info(rmation)?)?\s*$/i;
+
+// Break text into sentences. A sentence ends at . ! or ? followed by a space and a
+// capital letter, but never inside (brackets) and never after "e.g." and the like.
+function splitSentences(text) {
+  const sentences = [];
+  let start = 0;
+  let depth = 0; // how many brackets we're inside
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (char === "(") depth++;
+    if (char === ")") depth = Math.max(0, depth - 1);
+    if (!/[.!?]/.test(char)) continue;
+
+    // Include closing brackets and quotes right after the full stop: "...tbsp.)"
+    let end = i + 1;
+    while (end < text.length && /[)"'”’]/.test(text[end])) {
+      if (text[end] === ")") depth = Math.max(0, depth - 1);
+      end++;
+    }
+    if (depth > 0) { i = end - 1; continue; }
+    if (!/^\s+["'“‘(]?[A-Z]/.test(text.slice(end))) { i = end - 1; continue; }
+
+    const wordBefore = (text.slice(start, i).match(/(\S+)$/) || ["", ""])[1].toLowerCase();
+    if (char === "." && NOT_SENTENCE_ENDS.includes(wordBefore)) { i = end - 1; continue; }
+
+    sentences.push(text.slice(start, end).trim());
+    start = end;
+    i = end - 1;
+  }
+  const rest = text.slice(start).trim();
+  if (rest) sentences.push(rest);
+  return sentences;
+}
+
+// Turn long paragraphs into separate steps. Very short sentences ("Stir well.") and
+// side remarks in brackets stay with the sentence before them, so steps aren't tiny.
+function splitSteps(lines) {
+  const steps = [];
+  for (const line of lines) {
+    const text = line.replace(TRAILING_JUNK, "").trim();
+    if (!text) continue;
+    if (text.length <= 150) { steps.push(text); continue; } // already a normal-sized step
+
+    const sentences = splitSentences(text);
+    const firstOfThisLine = steps.length;
+    for (const sentence of sentences) {
+      const tooShort = sentence.length < 25 || sentence.startsWith("(");
+      if (tooShort && steps.length > firstOfThisLine) {
+        steps[steps.length - 1] += " " + sentence;
+      } else {
+        steps.push(sentence);
+      }
+    }
+  }
+  return steps;
+}
+
+// ---------- Working out how long a recipe takes ----------
+
+// Read a time as minutes: "PT1H15M" (the website format), "1 hr 15 min",
+// "45 minutes" or "1.5 hours". Returns null if there's no time in it.
+function minutesFrom(value) {
+  const text = String(value || "").trim();
+  if (!text) return null;
+
+  const iso = text.match(/^P(?:(\d+)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:[\d.]+S)?)?$/i);
+  if (iso) {
+    const minutes = (Number(iso[1]) || 0) * 1440 + (Number(iso[2]) || 0) * 60 + (Number(iso[3]) || 0);
+    return minutes > 0 ? minutes : null;
+  }
+
+  let minutes = 0;
+  let found = false;
+  for (const part of text.matchAll(/(\d+(?:\.\d+)?)\s*(days?|hours?|hrs?|h|minutes?|mins?|m)\b/gi)) {
+    const unit = part[2].toLowerCase();
+    const size = unit.startsWith("d") ? 1440 : unit.startsWith("h") ? 60 : 1;
+    minutes += Number(part[1]) * size;
+    found = true;
+  }
+  return found && minutes > 0 ? minutes : null;
+}
+
+// 65 -> "1 hr 5 min"
+function formatMinutes(minutes) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  const parts = [];
+  if (hours) parts.push(hours + " hr");
+  if (rest) parts.push(rest + " min");
+  return parts.join(" ");
+}
+
+// Waiting words to look for in the steps, and what to call that wait in the notes.
+// "rest", "sit" and "stand" only count after "let" ("let it rest 10 minutes"),
+// so "the rest of the sugar" isn't mistaken for a wait.
+const WAITS = [
+  { pattern: "chill(?:ed|ing)?|refrigerat(?:e|ed|ing)", name: "chilling" },
+  { pattern: "freez(?:e|ing)", name: "freezing" },
+  { pattern: "cool(?:ed|ing|s)?", name: "cooling" },
+  { pattern: "rise|rising|proof(?:ing)?", name: "rising" },
+  { pattern: "soak(?:ed|ing)?", name: "soaking" },
+  { pattern: "marinat(?:e|ed|ing)", name: "marinating" },
+  { pattern: "let (?:\\w+ ){0,3}(?:rest|sit|stand)|rest for", name: "resting" },
+];
+const NUMBER_WORDS = {
+  a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, ten: 10,
+  twelve: 12, fifteen: 15, twenty: 20, thirty: 30, "forty-five": 45,
+};
+
+// Find the waiting times in the steps, like "chill 30 minutes" or "let cool for 1 hour".
+// The time must come soon after the word, with no comma or full stop in between.
+function findWaits(steps) {
+  const waits = [];
+  const numberPattern = "(\\d+(?:\\.\\d+)?|" + Object.keys(NUMBER_WORDS).join("|") + ")";
+  for (const wait of WAITS) {
+    const finder = new RegExp("\\b(?:" + wait.pattern + ")\\b[^.,;:!?()]{0,20}?\\b" + numberPattern +
+      "\\s*(?:(?:-|–|to|or)\\s*(\\d+(?:\\.\\d+)?)\\s*)?(minutes?|mins?|hours?|hrs?)\\b", "gi");
+    for (const step of steps) {
+      for (const found of step.matchAll(finder)) {
+        // For a range like "1-2 hours", use the longer time.
+        const amount = Number(found[2] || NUMBER_WORDS[found[1].toLowerCase()] || found[1]);
+        const minutes = amount * (/^h/i.test(found[3]) ? 60 : 1);
+        if (minutes > 0) waits.push({ name: wait.name, minutes: minutes });
+      }
+    }
+  }
+  return waits;
+}
+
+// Work out the recipe's time: the website's prep + cook (or its total, if bigger),
+// plus waiting times from the steps that aren't already counted, rounded up to the
+// next 5 minutes. Returns the time and a note explaining what was added.
+function recipeTime(times, steps) {
+  const total = minutesFrom(times.total);
+  const parts = ["prep", "cook", "perform"].map(kind => minutesFrom(times[kind]) || 0)
+    .reduce((sum, minutes) => sum + minutes, 0);
+  const base = Math.max(total || 0, parts);
+
+  const waits = findWaits(steps);
+  const waitTotal = waits.reduce((sum, wait) => sum + wait.minutes, 0);
+  const notes = [];
+
+  // If the site's total is bigger than prep + cook, that extra time is probably
+  // waiting it already counted, so only add waits beyond it.
+  const alreadyCounted = total && parts ? Math.max(0, total - parts) : 0;
+  const added = Math.max(0, waitTotal - alreadyCounted);
+
+  if (base === 0) {
+    // The site gave no time we can read: keep its text as-is, and don't guess.
+    if (waitTotal > 0) notes.push("Waiting time in the steps: " + waitList(waits) + ".");
+    return { text: plainText(times.total || "").slice(0, 50), note: notes.join(" ") };
+  }
+
+  if (added > 0) notes.push("Time includes " + waitList(waits) + " from the steps.");
+  if (/overnight/i.test(steps.join(" ")) && waitTotal === 0) {
+    notes.push("The steps mention waiting overnight (not counted in the time).");
+  }
+  const rounded = Math.ceil((base + added) / 5) * 5;
+  return { text: formatMinutes(rounded), note: notes.join(" ") };
+}
+
+// [{chilling, 30}, {cooling, 10}] -> "30 min chilling and 10 min cooling"
+function waitList(waits) {
+  const words = waits.map(wait => formatMinutes(wait.minutes) + " " + wait.name);
+  return words.length > 1 ? words.slice(0, -1).join(", ") + " and " + words[words.length - 1] : words[0];
+}
+
+// ---------- Building the recipe ----------
+
 // Build a recipe from imported pieces:
-//   { name, time, ingredientLines: [...], stepLines: [...], notes: [...], source }
+//   { name, times: {total, prep, cook}, ingredientLines: [...], stepLines: [...], notes: [...], source }
 // Prep notes ("drained", "diced") are collected into the recipe's notes,
 // so nothing useful is lost.
 function buildImportedRecipe(pieces) {
@@ -175,15 +351,19 @@ function buildImportedRecipe(pieces) {
     if (note) prepNotes.push(read.item + " – " + note);
   }
 
+  const steps = splitSteps(pieces.stepLines.map(step => step.trim()).filter(step => step !== ""));
+  const time = recipeTime(pieces.times || {}, steps);
+
   const notes = [...(pieces.notes || [])];
+  if (time.note) notes.push(time.note);
   if (prepNotes.length > 0) notes.push("Prep: " + prepNotes.join("; "));
   if (pieces.source) notes.push("From: " + pieces.source);
 
   return {
     name: (pieces.name || "").trim() || "Imported recipe",
-    time: (pieces.time || "").trim(),
+    time: time.text,
     ingredients: ingredients,
-    steps: pieces.stepLines.map(step => step.trim()).filter(step => step !== ""),
+    steps: steps,
     notes: notes.join("\n"),
   };
 }
@@ -231,7 +411,7 @@ function looksLikeStep(line) {
 
 // Sort one big pasted block into a recipe.
 function sortPastedRecipe(text) {
-  const pieces = { name: "", time: "", ingredientLines: [], stepLines: [], notes: [] };
+  const pieces = { name: "", times: {}, ingredientLines: [], stepLines: [], notes: [] };
   let section = "start"; // "start", "ingredients" or "steps"
 
   const lines = text.split(/\r?\n/).map(line => line.trim()).filter(line => line !== "");
@@ -242,10 +422,11 @@ function sortPastedRecipe(text) {
     if (STEP_HEADING.test(line)) { section = "steps"; continue; }
     if (/^step\s*\d+:?$/i.test(line)) continue; // "Step 1" on a line of its own
 
-    // "Total Time: 45 minutes" -> the recipe's time. Total time wins over prep or cook time.
-    const timeMatch = line.match(/^(total time|cook time|prep time|time|ready in)\s*[:\-]?\s*(.+)$/i);
+    // "Prep Time: 15 minutes", "Total Time: 45 minutes"... -> kept for working out the time.
+    const timeMatch = line.match(/^(total time|cook time|cooking time|bake time|prep time|time|ready in)\s*[:\-]?\s*(.+)$/i);
     if (timeMatch && section !== "steps") {
-      if (!pieces.time || /total/i.test(timeMatch[1])) pieces.time = timeMatch[2];
+      const kind = /prep/i.test(timeMatch[1]) ? "prep" : /cook|bake/i.test(timeMatch[1]) ? "cook" : "total";
+      pieces.times[kind] = timeMatch[2];
       continue;
     }
     // "Serves 4" -> keep as a note.
@@ -350,7 +531,13 @@ function bookmarkletCode(pantryAddress) {
     name: recipe.name || document.title,
     ingredients: recipe.recipeIngredient || recipe.ingredients || [],
     steps: steps,
-    time: recipe.totalTime || recipe.cookTime || "",
+    /* Send every time the site lists; Pantry Helper works out the total. */
+    times: {
+      total: recipe.totalTime || "",
+      prep: recipe.prepTime || "",
+      cook: recipe.cookTime || "",
+      perform: recipe.performTime || "",
+    },
     servings: yieldInfo ? String(yieldInfo) : "",
     source: location.href,
   };
@@ -375,16 +562,6 @@ function makeBookmarkletLink() {
 function plainText(value) {
   const text = String(value == null ? "" : value);
   return new DOMParser().parseFromString(text, "text/html").documentElement.textContent.trim();
-}
-
-// Websites write times like "PT1H15M" (1 hour 15 minutes). Make that readable.
-function readableTime(value) {
-  const match = String(value).match(/^P(?:\d+D)?T?(?:(\d+)H)?(?:(\d+)M)?/i);
-  if (!match || (!match[1] && !match[2])) return plainText(value);
-  const parts = [];
-  if (match[1]) parts.push(match[1] + " hr");
-  if (match[2]) parts.push(match[2] + " min");
-  return parts.join(" ");
 }
 
 // When the page opens with "#import=..." in its address, read the recipe from it.
@@ -415,9 +592,16 @@ function receiveBookmarkletRecipe() {
 
   const source = /^https?:\/\//.test(String(data.source)) ? String(data.source).slice(0, 500) : "";
 
+  // The new bookmark sends every time ("times"); the old one sent just one ("time").
+  const sentTimes = data.times && typeof data.times === "object" ? data.times : { total: data.time };
+  const times = {};
+  for (const kind of ["total", "prep", "cook", "perform"]) {
+    times[kind] = String(sentTimes[kind] || "").slice(0, 50);
+  }
+
   reviewImportedRecipe(buildImportedRecipe({
     name: plainText(data.name).slice(0, 200),
-    time: data.time ? readableTime(data.time).slice(0, 50) : "",
+    times: times,
     ingredientLines: ingredientLines,
     stepLines: stepLines,
     notes: notes,

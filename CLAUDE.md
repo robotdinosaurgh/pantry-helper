@@ -110,6 +110,13 @@ anywhere on the line.
     `#import=<json>`. `receiveBookmarkletRecipe()` reads it, then clears the address.
     Only `/* */` comments inside `bookmarkletCode`. It only works from the online site.
   - Everything imported fills the form for the user to check; nothing saves automatically.
+  - `splitSteps()` breaks steps over 150 characters into sentences (`splitSentences()`),
+    joining very short ones and (bracketed remarks) onto the step before.
+  - `recipeTime()`: the bookmark sends `times` {total, prep, cook, perform} (old bookmarks
+    send `time`). Time = max(total, prep+cook+perform), plus waits found in the steps
+    (`findWaits()`: chill, cool, rise, soak, "let… rest"…) beyond what the total already
+    covers, rounded up to 5 minutes. A note says which waits were added.
+    Changing `bookmarkletCode` means re-copying the bookmark on each device.
 
 ## Testing note
 The in-app browser can't open file:// pages, so Claude tests with a small

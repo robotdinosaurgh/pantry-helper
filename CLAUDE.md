@@ -16,8 +16,17 @@ GitHub Pages, or by double-clicking `index.html`.
 ## Where we left off
 - **Phase 1 (done):** ingredient list, recipes, matching, swaps, groups, export/import.
 - **Phase 2 (done):** import recipes by pasting text or with the "Save to Pantry Helper"
-  bookmarklet. Next: see how it feels in real use; the user may want tweaks.
-- Work happens on `main`. `first-version` is the old phase-1 branch (local only).
+  bookmarklet.
+- **Now (from 2026-11-29):** the user and their wife are using the app for about a week.
+  When they come back, start by asking what felt annoying, confusing or missing, and
+  which lines the importer got wrong. Then plan changes the usual way: plain-English plan
+  and questions first, then build step by step.
+- **Feature ideas offered** (none chosen yet): shopping list from "Almost" recipes;
+  "used it up" button to remove ingredients after cooking (suggested as a good one for
+  the user to build mostly themself, with Claude reviewing); search and tags; favorites
+  and "cooked recently"; scaling servings; syncing between phones (needs an online
+  service and account: discuss the tradeoff first).
+- Only `main` exists now; the old `first-version` branch and backup tags were deleted.
 
 **On GitHub:** https://github.com/robotdinosaurgh/pantry-helper (public). Live site
 (GitHub Pages, from `main`, root folder): https://robotdinosaurgh.github.io/pantry-helper/.
@@ -33,8 +42,7 @@ To update the site: commit, then `git push`. It takes a minute or two to go live
   user has uncommitted edits, don't touch it** (a `git restore` would wipe their work).
 - Commits use the GitHub stand-in email (set in this repo's git config). History was
   rewritten before the first push so the personal email and `pantry-data.json` appear
-  nowhere in it. Local-only tags `backup-before-private` and `backup-before-email` hold
-  the old history. **Never push them.**
+  nowhere in it.
 
 ## Rules the app follows
 - **Staples are always available:** oil, water, salt, flour, sugar.

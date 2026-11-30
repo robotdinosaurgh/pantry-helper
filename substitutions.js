@@ -262,6 +262,9 @@ const SUBSTITUTIONS = {
   ],
 
   // ---------- Oils, seeds, baking ----------
+  "oil": [
+    {use: "melted vegan butter", how: "melt and use 1.3x quantity"},
+  ],
   "sesame oil": [
     { use: "sesame seed", how: "toast and sprinkle on top" },
     { use: "oil", how: "same amount; loses the nutty flavor" },
